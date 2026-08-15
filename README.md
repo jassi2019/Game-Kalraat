@@ -67,7 +67,7 @@ Source/StormBreaker/
 |---|---|---|
 | Phase 0 | Project Audit | COMPLETE |
 | Phase 1 | World Foundation (Map, Terrain, River, Roads, Day/Night) | COMPLETE (C++ — UE Editor map pending) |
-| Phase 2 | POI & Environment (18 POIs, Foliage, Weather, Audio) | PENDING |
+| Phase 2 | 1km Vertical Slice (Purana Gaon, Mandir Hill, Escape Ghat) | COMPLETE (C++ + Layouts — UE Editor + Blender pending) |
 | Phase 3 | Horror Systems (Fear, Horror Zones, Chhaya AI) | PENDING |
 | Phase 4 | Gameplay Integration (Modify existing systems for KAALRAAT) | PENDING |
 | Phase 5 | Optimization (World Partition, Nanite, Lumen, HLOD, Mobile) | PENDING |
@@ -77,12 +77,18 @@ Source/StormBreaker/
 - 12 classes reusable as-is
 - 16 classes need modification for KAALRAAT
 - 0 classes need replacement
-- 18 new systems to be created (6 done in Phase 1)
+- 18 new systems to be created (10 done in Phase 1+2)
 
 ## Documentation
 
 - [Phase 0 — Project Audit](Docs/PHASE-0-AUDIT.md)
 - [Phase 1 — World Foundation](Docs/PHASE-1-WORLD-FOUNDATION.md)
+- [Phase 2 — Vertical Slice](Docs/PHASE-2-VERTICAL-SLICE.md)
+- [Blender Asset List (95 assets)](Docs/Phase2_Blender_Asset_List.md)
+- [Vertical Slice Layout](Docs/Phase2_VerticalSlice_Layout.md)
+- [POI: Purana Gaon](Docs/POI_PuranaGaon.md)
+- [POI: Mandir Hill](Docs/POI_MandirHill.md)
+- [POI: Escape Ghat](Docs/POI_EscapeGhat.md)
 
 ## Repository
 
