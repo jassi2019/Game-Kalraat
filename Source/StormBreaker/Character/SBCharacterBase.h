@@ -61,10 +61,10 @@ public:
     // --- Components ---
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "StormBreaker|Components")
-    TObjectPtr<USpringArmComponent> CameraBoom;
+    TObjectPtr<USpringArmComponent> CameraBoom = nullptr;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "StormBreaker|Components")
-    TObjectPtr<UCameraComponent> FollowCamera;
+    TObjectPtr<UCameraComponent> FollowCamera = nullptr;
 
     UFUNCTION(BlueprintPure, Category = "StormBreaker|Movement")
     USBCharacterMovementComponent* GetSBMovement() const { return SBMovementComponent; }
@@ -72,63 +72,63 @@ public:
     // --- Input Actions (set in Blueprint or C++ defaults) ---
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StormBreaker|Input")
-    TObjectPtr<UInputMappingContext> DefaultMappingContext;
+    TObjectPtr<UInputMappingContext> DefaultMappingContext = nullptr;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StormBreaker|Input")
-    TObjectPtr<UInputAction> IA_Move;
+    TObjectPtr<UInputAction> IA_Move = nullptr;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StormBreaker|Input")
-    TObjectPtr<UInputAction> IA_Look;
+    TObjectPtr<UInputAction> IA_Look = nullptr;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StormBreaker|Input")
-    TObjectPtr<UInputAction> IA_Jump;
+    TObjectPtr<UInputAction> IA_Jump = nullptr;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StormBreaker|Input")
-    TObjectPtr<UInputAction> IA_Sprint;
+    TObjectPtr<UInputAction> IA_Sprint = nullptr;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StormBreaker|Input")
-    TObjectPtr<UInputAction> IA_Crouch;
+    TObjectPtr<UInputAction> IA_Crouch = nullptr;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StormBreaker|Input")
-    TObjectPtr<UInputAction> IA_Prone;
+    TObjectPtr<UInputAction> IA_Prone = nullptr;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StormBreaker|Input")
-    TObjectPtr<UInputAction> IA_ADS;
+    TObjectPtr<UInputAction> IA_ADS = nullptr;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StormBreaker|Input")
-    TObjectPtr<UInputAction> IA_Interact;
+    TObjectPtr<UInputAction> IA_Interact = nullptr;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StormBreaker|Input")
-    TObjectPtr<UInputAction> IA_Fire;
+    TObjectPtr<UInputAction> IA_Fire = nullptr;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StormBreaker|Input")
-    TObjectPtr<UInputAction> IA_Reload;
+    TObjectPtr<UInputAction> IA_Reload = nullptr;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StormBreaker|Input")
-    TObjectPtr<UInputAction> IA_WeaponSlot1;
+    TObjectPtr<UInputAction> IA_WeaponSlot1 = nullptr;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StormBreaker|Input")
-    TObjectPtr<UInputAction> IA_WeaponSlot2;
+    TObjectPtr<UInputAction> IA_WeaponSlot2 = nullptr;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StormBreaker|Input")
-    TObjectPtr<UInputAction> IA_WeaponSlot3;
+    TObjectPtr<UInputAction> IA_WeaponSlot3 = nullptr;
 
     // --- Weapon ---
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "StormBreaker|Components")
-    TObjectPtr<USBWeaponComponent> WeaponComponent;
+    TObjectPtr<USBWeaponComponent> WeaponComponent = nullptr;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "StormBreaker|Components")
-    TObjectPtr<USBInventoryComponent> InventoryComponent;
+    TObjectPtr<USBInventoryComponent> InventoryComponent = nullptr;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "StormBreaker|Components")
-    TObjectPtr<USBKnockReviveComponent> KnockReviveComponent;
+    TObjectPtr<USBKnockReviveComponent> KnockReviveComponent = nullptr;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "StormBreaker|Components")
-    TObjectPtr<USBParachuteComponent> ParachuteComponent;
+    TObjectPtr<USBParachuteComponent> ParachuteComponent = nullptr;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "StormBreaker|Components")
-    TObjectPtr<USBMinimapDataComponent> MinimapDataComponent;
+    TObjectPtr<USBMinimapDataComponent> MinimapDataComponent = nullptr;
 
     // --- Stance ---
 
@@ -204,7 +204,7 @@ protected:
 
 private:
     UPROPERTY()
-    TObjectPtr<USBCharacterMovementComponent> SBMovementComponent;
+    TObjectPtr<USBCharacterMovementComponent> SBMovementComponent = nullptr;
 
     float CurrentBoomLength;
     float CurrentFOV;

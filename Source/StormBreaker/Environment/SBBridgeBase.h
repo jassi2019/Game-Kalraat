@@ -23,13 +23,13 @@ public:
     ASBBridgeBase();
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
-    TObjectPtr<USceneComponent> SceneRoot;
+    TObjectPtr<USceneComponent> SceneRoot = nullptr;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
-    TObjectPtr<UStaticMeshComponent> BridgeMesh;
+    TObjectPtr<UStaticMeshComponent> BridgeMesh = nullptr;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
-    TObjectPtr<UBoxComponent> TraversalVolume;
+    TObjectPtr<UBoxComponent> TraversalVolume = nullptr;
 
     // --- Config ---
 

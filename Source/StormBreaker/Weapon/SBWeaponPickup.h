@@ -31,15 +31,15 @@ public:
     // --- Components ---
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
-    TObjectPtr<UStaticMeshComponent> PickupMeshComp;
+    TObjectPtr<UStaticMeshComponent> PickupMeshComp = nullptr;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
-    TObjectPtr<USphereComponent> InteractionSphere;
+    TObjectPtr<USphereComponent> InteractionSphere = nullptr;
 
     // --- Data ---
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Replicated, Category = "StormBreaker|Pickup")
-    TObjectPtr<USBWeaponDataAsset> WeaponData;
+    TObjectPtr<USBWeaponDataAsset> WeaponData = nullptr;
 
     UPROPERTY(Replicated)
     int32 StoredMagazineAmmo;

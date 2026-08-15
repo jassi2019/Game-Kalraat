@@ -69,10 +69,10 @@ public:
     // ----- GAS -----
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "StormBreaker|Abilities")
-    TObjectPtr<UAbilitySystemComponent> AbilitySystemComponent;
+    TObjectPtr<UAbilitySystemComponent> AbilitySystemComponent = nullptr;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "StormBreaker|Abilities")
-    TObjectPtr<USBAttributeSet> AttributeSet;
+    TObjectPtr<USBAttributeSet> AttributeSet = nullptr;
 
 protected:
     virtual void BeginPlay() override;

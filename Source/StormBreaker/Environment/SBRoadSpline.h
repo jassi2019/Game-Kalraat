@@ -34,7 +34,7 @@ public:
     ASBRoadSpline();
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
-    TObjectPtr<USplineComponent> RoadSpline;
+    TObjectPtr<USplineComponent> RoadSpline = nullptr;
 
     UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category = "StormBreaker|Road")
     ESBRoadType RoadType = ESBRoadType::MainRoad;

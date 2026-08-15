@@ -2,6 +2,7 @@
 
 #include "BattleRoyale/SBAirDrop.h"
 #include "Inventory/SBInventoryComponent.h"
+#include "Inventory/SBLootManager.h"
 #include "Character/SBCharacterBase.h"
 #include "StormBreaker.h"
 #include "Components/BoxComponent.h"
@@ -66,12 +67,12 @@ void ASBAirDrop::BeginDrop()
     DropState = ESBAirDropState::Dropping;
     SetActorTickEnabled(true);
 
-    if (SmokeTrailVFX)
+    if (SmokeTrailVFX.Get())
     {
         ActiveSmokeTrail = UNiagaraFunctionLibrary::SpawnSystemAttached(
-            SmokeTrailVFX, CrateMesh, NAME_None,
+            SmokeTrailVFX.Get(), CrateMesh, NAME_None,
             FVector::ZeroVector, FRotator::ZeroRotator,
-            EAttachLocation::KeepRelativeOffset, true);
+            EAttachLocation::KeepRelativeOffset, true, true);
     }
 
     UE_LOG(LogSBBattleRoyale, Log, TEXT("Air drop falling to %s"), *TargetLocation.ToString());

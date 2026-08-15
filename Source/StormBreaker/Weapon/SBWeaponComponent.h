@@ -133,7 +133,7 @@ private:
     TArray<TObjectPtr<ASBWeaponBase>> WeaponSlots;
 
     UPROPERTY(ReplicatedUsing = OnRep_ActiveWeapon)
-    TObjectPtr<ASBWeaponBase> ActiveWeapon;
+    TObjectPtr<ASBWeaponBase> ActiveWeapon = nullptr;
 
     UPROPERTY(Replicated)
     ESBWeaponSlot ActiveSlot;

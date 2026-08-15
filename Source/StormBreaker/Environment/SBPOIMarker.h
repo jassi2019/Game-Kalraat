@@ -42,10 +42,10 @@ public:
     float HorrorIntensity = 0.5f;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
-    TObjectPtr<UBoxComponent> POIBounds;
+    TObjectPtr<UBoxComponent> POIBounds = nullptr;
 
 #if WITH_EDITORONLY_DATA
     UPROPERTY(VisibleAnywhere, Category = "Components")
-    TObjectPtr<UBillboardComponent> EditorSprite;
+    TObjectPtr<UBillboardComponent> EditorSprite = nullptr;
 #endif
 };

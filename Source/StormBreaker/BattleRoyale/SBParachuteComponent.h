@@ -53,7 +53,7 @@ public:
     ESBParachuteState GetState() const { return ParachuteState; }
 
     UFUNCTION(BlueprintPure, Category = "StormBreaker|Parachute")
-    bool IsActive() const { return ParachuteState == ESBParachuteState::FreeFall || ParachuteState == ESBParachuteState::Deployed; }
+    bool IsParachuteActive() const { return ParachuteState == ESBParachuteState::FreeFall || ParachuteState == ESBParachuteState::Deployed; }
 
     UFUNCTION(BlueprintPure, Category = "StormBreaker|Parachute")
     float GetAltitudeAboveGround() const;
@@ -85,7 +85,7 @@ public:
     float WindStrength = 200.0f;
 
     UPROPERTY(EditDefaultsOnly, Category = "StormBreaker|Parachute")
-    TObjectPtr<UStaticMesh> ParachuteMesh;
+    TObjectPtr<UStaticMesh> ParachuteMesh = nullptr;
 
     // --- Delegates ---
 
@@ -113,5 +113,5 @@ private:
     FVector WindOffset;
 
     UPROPERTY()
-    TObjectPtr<UStaticMeshComponent> ParachuteMeshComp;
+    TObjectPtr<UStaticMeshComponent> ParachuteMeshComp = nullptr;
 };

@@ -105,7 +105,7 @@ struct FSBItemDefinition : public FTableRowBase
     ESBItemCategory Category = ESBItemCategory::Consumable;
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly)
-    TObjectPtr<UTexture2D> Icon;
+    TObjectPtr<UTexture2D> Icon = nullptr;
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly)
     int32 MaxStackSize = 1;
@@ -118,7 +118,7 @@ struct FSBItemDefinition : public FTableRowBase
 
     // If category is Weapon
     UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (EditCondition = "Category == ESBItemCategory::Weapon"))
-    TObjectPtr<USBWeaponDataAsset> WeaponData;
+    TObjectPtr<USBWeaponDataAsset> WeaponData = nullptr;
 
     // If category is Consumable
     UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (EditCondition = "Category == ESBItemCategory::Consumable"))

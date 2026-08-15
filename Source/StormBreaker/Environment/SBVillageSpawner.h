@@ -5,9 +5,8 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Environment/SBMapDefinition.h"
+#include "Environment/SBModularBuilding.h"
 #include "SBVillageSpawner.generated.h"
-
-class ASBModularBuilding;
 class ASBLootSpawnPoint;
 class ASBPOIMarker;
 class ASBRoadSpline;
@@ -24,7 +23,7 @@ struct FSBBuildingPiece
 
     /** The static mesh to use (e.g., SM_PG_Wall, SM_PG_Door). */
     UPROPERTY(EditAnywhere, BlueprintReadOnly)
-    TObjectPtr<UStaticMesh> Mesh;
+    TObjectPtr<UStaticMesh> Mesh = nullptr;
 
     /** Offset relative to the building root. */
     UPROPERTY(EditAnywhere, BlueprintReadOnly)

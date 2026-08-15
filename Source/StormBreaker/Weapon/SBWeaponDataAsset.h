@@ -4,12 +4,12 @@
 
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
+#include "NiagaraSystem.h"
 #include "Weapon/SBWeaponTypes.h"
 #include "SBWeaponDataAsset.generated.h"
 
 class UAnimMontage;
 class USoundBase;
-class UNiagaraSystem;
 class UStaticMesh;
 class USkeletalMesh;
 
@@ -136,7 +136,7 @@ public:
     // --- Visuals ---
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Visuals")
-    TObjectPtr<USkeletalMesh> WeaponMesh;
+    TObjectPtr<USkeletalMesh> WeaponMesh = nullptr;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Visuals")
     FName MuzzleSocketName = FName("Muzzle");
@@ -145,53 +145,53 @@ public:
     FName EjectionSocketName = FName("ShellEject");
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Visuals")
-    TObjectPtr<UNiagaraSystem> MuzzleFlashVFX;
+    TObjectPtr<UNiagaraSystem> MuzzleFlashVFX = nullptr;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Visuals")
-    TObjectPtr<UNiagaraSystem> BulletTrailVFX;
+    TObjectPtr<UNiagaraSystem> BulletTrailVFX = nullptr;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Visuals")
-    TObjectPtr<UNiagaraSystem> ShellEjectVFX;
+    TObjectPtr<UNiagaraSystem> ShellEjectVFX = nullptr;
 
     // --- Audio ---
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Audio")
-    TObjectPtr<USoundBase> FireSound;
+    TObjectPtr<USoundBase> FireSound = nullptr;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Audio")
-    TObjectPtr<USoundBase> FireSoundSilenced;
+    TObjectPtr<USoundBase> FireSoundSilenced = nullptr;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Audio")
-    TObjectPtr<USoundBase> DryFireSound;
+    TObjectPtr<USoundBase> DryFireSound = nullptr;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Audio")
-    TObjectPtr<USoundBase> ReloadSound;
+    TObjectPtr<USoundBase> ReloadSound = nullptr;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Audio")
-    TObjectPtr<USoundBase> EquipSound;
+    TObjectPtr<USoundBase> EquipSound = nullptr;
 
     // --- Animations ---
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Animations")
-    TObjectPtr<UAnimMontage> FireMontage;
+    TObjectPtr<UAnimMontage> FireMontage = nullptr;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Animations")
-    TObjectPtr<UAnimMontage> ReloadMontage;
+    TObjectPtr<UAnimMontage> ReloadMontage = nullptr;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Animations")
-    TObjectPtr<UAnimMontage> ReloadEmptyMontage;
+    TObjectPtr<UAnimMontage> ReloadEmptyMontage = nullptr;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Animations")
-    TObjectPtr<UAnimMontage> EquipMontage;
+    TObjectPtr<UAnimMontage> EquipMontage = nullptr;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Animations")
-    TObjectPtr<UAnimMontage> UnequipMontage;
+    TObjectPtr<UAnimMontage> UnequipMontage = nullptr;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Animations")
-    TObjectPtr<UAnimMontage> InspectMontage;
+    TObjectPtr<UAnimMontage> InspectMontage = nullptr;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Animations")
-    TObjectPtr<UAnimMontage> MeleeMontage;
+    TObjectPtr<UAnimMontage> MeleeMontage = nullptr;
 
     // --- Attachments ---
 

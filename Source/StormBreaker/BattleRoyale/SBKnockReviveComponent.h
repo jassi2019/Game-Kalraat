@@ -129,8 +129,8 @@ private:
     float ReviveElapsed;
 
     UPROPERTY()
-    TObjectPtr<ASBCharacterBase> ActiveReviver;
+    TObjectPtr<ASBCharacterBase> ActiveReviver = nullptr;
 
     UPROPERTY()
-    TObjectPtr<AController> LastKiller;
+    TObjectPtr<AController> LastKiller = nullptr;
 };

@@ -45,10 +45,10 @@ public:
     // --- Components ---
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
-    TObjectPtr<UStaticMeshComponent> CrateMesh;
+    TObjectPtr<UStaticMeshComponent> CrateMesh = nullptr;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
-    TObjectPtr<UBoxComponent> InteractionBox;
+    TObjectPtr<UBoxComponent> InteractionBox = nullptr;
 
     // --- Config ---
 

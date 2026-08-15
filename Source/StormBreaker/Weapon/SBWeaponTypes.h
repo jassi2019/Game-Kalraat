@@ -244,7 +244,7 @@ struct FSBAttachmentModifier
     int32 MagazineSizeBonus = 0;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite)
-    TObjectPtr<UStaticMesh> AttachmentMesh;
+    TObjectPtr<UStaticMesh> AttachmentMesh = nullptr;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite)
     FName AttachSocketName;

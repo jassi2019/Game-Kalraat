@@ -73,11 +73,11 @@ public:
     // --- Components ---
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
-    TObjectPtr<USceneComponent> SceneRoot;
+    TObjectPtr<USceneComponent> SceneRoot = nullptr;
 
     /** Overall building bounds for streaming / culling. */
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
-    TObjectPtr<UBoxComponent> BuildingBounds;
+    TObjectPtr<UBoxComponent> BuildingBounds = nullptr;
 
     // --- Queries ---
 

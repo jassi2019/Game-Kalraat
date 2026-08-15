@@ -9,6 +9,10 @@ public class StormBreaker : ModuleRules
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
         IWYUSupport = IWYUSupport.Full;
 
+        // Module uses flat folder layout (no Public/Private split)
+        PublicIncludePaths.Add(ModuleDirectory);
+        PrivateIncludePaths.Add(ModuleDirectory);
+
         PublicDependencyModuleNames.AddRange(new string[]
         {
             "Core",
@@ -36,7 +40,7 @@ public class StormBreaker : ModuleRules
         PrivateDependencyModuleNames.AddRange(new string[]
         {
             "OnlineSubsystemEOS",
-            "Http",
+            "HTTP",
             "Json",
             "JsonUtilities"
         });

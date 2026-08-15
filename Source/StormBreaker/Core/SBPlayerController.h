@@ -29,7 +29,7 @@ public:
     // ----- Input Contexts -----
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StormBreaker|Input")
-    TObjectPtr<UInputMappingContext> DefaultMappingContext;
+    TObjectPtr<UInputMappingContext> DefaultMappingContext = nullptr;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StormBreaker|Input")
     int32 DefaultMappingPriority = 0;
@@ -76,5 +76,5 @@ private:
     void CreateMobileTouchWidget();
 
     UPROPERTY()
-    TObjectPtr<USBMobileTouchWidget> MobileTouchWidget;
+    TObjectPtr<USBMobileTouchWidget> MobileTouchWidget = nullptr;
 };

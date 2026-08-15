@@ -50,10 +50,10 @@ public:
     // --- Config ---
 
     UPROPERTY(EditDefaultsOnly, Category = "StormBreaker|Loot")
-    TObjectPtr<UDataTable> DefaultLootTable;
+    TObjectPtr<UDataTable> DefaultLootTable = nullptr;
 
     UPROPERTY(EditDefaultsOnly, Category = "StormBreaker|Loot")
-    TObjectPtr<UDataTable> AirDropLootTable;
+    TObjectPtr<UDataTable> AirDropLootTable = nullptr;
 
     UPROPERTY(EditDefaultsOnly, Category = "StormBreaker|Loot")
     int32 MinBuildingLoot = 2;

@@ -74,7 +74,7 @@ public:
     // --- Components ---
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
-    TObjectPtr<UStaticMeshComponent> AircraftMesh;
+    TObjectPtr<UStaticMeshComponent> AircraftMesh = nullptr;
 
     // --- Delegates ---
 

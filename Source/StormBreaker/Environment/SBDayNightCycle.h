@@ -173,22 +173,22 @@ public:
     // ===== Components =====
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
-    TObjectPtr<USceneComponent> SceneRoot;
+    TObjectPtr<USceneComponent> SceneRoot = nullptr;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
-    TObjectPtr<UDirectionalLightComponent> SunLight;
+    TObjectPtr<UDirectionalLightComponent> SunLight = nullptr;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
-    TObjectPtr<UDirectionalLightComponent> MoonLight;
+    TObjectPtr<UDirectionalLightComponent> MoonLight = nullptr;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
-    TObjectPtr<USkyLightComponent> SkyLight;
+    TObjectPtr<USkyLightComponent> SkyLight = nullptr;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
-    TObjectPtr<USkyAtmosphereComponent> SkyAtmosphere;
+    TObjectPtr<USkyAtmosphereComponent> SkyAtmosphere = nullptr;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
-    TObjectPtr<UExponentialHeightFogComponent> HeightFog;
+    TObjectPtr<UExponentialHeightFogComponent> HeightFog = nullptr;
 
 protected:
     void AdvanceTime(float DeltaTime);

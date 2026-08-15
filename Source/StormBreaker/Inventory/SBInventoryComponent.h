@@ -35,7 +35,7 @@ public:
     // --- Item Database ---
 
     UPROPERTY(EditDefaultsOnly, Category = "StormBreaker|Inventory")
-    TObjectPtr<UDataTable> ItemDatabase;
+    TObjectPtr<UDataTable> ItemDatabase = nullptr;
 
     const FSBItemDefinition* FindItemDefinition(const FName& ItemID) const;
 

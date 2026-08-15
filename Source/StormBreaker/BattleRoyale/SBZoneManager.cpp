@@ -3,6 +3,7 @@
 #include "BattleRoyale/SBZoneManager.h"
 #include "StormBreaker.h"
 #include "EngineUtils.h"
+#include "Engine/DamageEvents.h"
 #include "GameFramework/Character.h"
 #include "Net/UnrealNetwork.h"
 

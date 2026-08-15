@@ -115,10 +115,10 @@ public:
     UFUNCTION(BlueprintPure, Category = "StormBreaker|Map")
     float GetMapRadius() const { return FMath::Max(MapSizeX, MapSizeY) * 0.5f; }
 
-    UFUNCTION(BlueprintPure, Category = "StormBreaker|Map")
-    const FSBPOIDefinition* FindPOI(const FName& POIID) const
+    /** Find a POI by ID. Returns nullptr if not found. C++ only — not exposed to Blueprint. */
+    const FSBPOIDefinition* FindPOI(const FName& InPOIID) const
     {
-        return POIs.FindByPredicate([&](const FSBPOIDefinition& P) { return P.POIID == POIID; });
+        return POIs.FindByPredicate([&](const FSBPOIDefinition& P) { return P.POIID == InPOIID; });
     }
 
     virtual FPrimaryAssetId GetPrimaryAssetId() const override

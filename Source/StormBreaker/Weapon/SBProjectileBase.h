@@ -4,13 +4,13 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "NiagaraSystem.h"
 #include "SBProjectileBase.generated.h"
 
 class USphereComponent;
 class UProjectileMovementComponent;
 class UStaticMeshComponent;
 class UNiagaraComponent;
-class UNiagaraSystem;
 class USoundBase;
 
 /**
@@ -31,13 +31,13 @@ public:
     // --- Components ---
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
-    TObjectPtr<USphereComponent> CollisionComp;
+    TObjectPtr<USphereComponent> CollisionComp = nullptr;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
-    TObjectPtr<UProjectileMovementComponent> ProjectileMovement;
+    TObjectPtr<UProjectileMovementComponent> ProjectileMovement = nullptr;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
-    TObjectPtr<UStaticMeshComponent> MeshComp;
+    TObjectPtr<UStaticMeshComponent> MeshComp = nullptr;
 
     // --- Config ---
 
@@ -48,13 +48,13 @@ public:
     float ExplosionDamage = 0.0f;
 
     UPROPERTY(EditDefaultsOnly, Category = "Projectile")
-    TObjectPtr<UNiagaraSystem> TrailVFX;
+    TObjectPtr<UNiagaraSystem> TrailVFX = nullptr;
 
     UPROPERTY(EditDefaultsOnly, Category = "Projectile")
-    TObjectPtr<UNiagaraSystem> ImpactVFX;
+    TObjectPtr<UNiagaraSystem> ImpactVFX = nullptr;
 
     UPROPERTY(EditDefaultsOnly, Category = "Projectile")
-    TObjectPtr<USoundBase> ImpactSound;
+    TObjectPtr<USoundBase> ImpactSound = nullptr;
 
 protected:
     virtual void BeginPlay() override;
@@ -71,5 +71,5 @@ private:
     float Damage;
 
     UPROPERTY()
-    TObjectPtr<APawn> OwnerInstigator;
+    TObjectPtr<APawn> OwnerInstigator = nullptr;
 };

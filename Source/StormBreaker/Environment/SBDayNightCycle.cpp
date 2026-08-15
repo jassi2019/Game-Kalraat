@@ -29,7 +29,6 @@ ASBDayNightCycle::ASBDayNightCycle()
     SunLight->SetLightColor(SunColorDay);
     SunLight->SetAtmosphereSunLight(true);
     SunLight->SetAtmosphereSunLightIndex(0);
-    SunLight->bUsedAsAtmosphereSunLight = true;
 
     // Moon
     MoonLight = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("MoonLight"));

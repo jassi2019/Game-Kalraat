@@ -63,14 +63,14 @@ public:
     // --- Components ---
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
-    TObjectPtr<USceneComponent> SceneRoot;
+    TObjectPtr<USceneComponent> SceneRoot = nullptr;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
-    TObjectPtr<USphereComponent> SpawnRadius;
+    TObjectPtr<USphereComponent> SpawnRadius = nullptr;
 
 #if WITH_EDITORONLY_DATA
     UPROPERTY(VisibleAnywhere, Category = "Components")
-    TObjectPtr<UBillboardComponent> EditorSprite;
+    TObjectPtr<UBillboardComponent> EditorSprite = nullptr;
 #endif
 
 private:

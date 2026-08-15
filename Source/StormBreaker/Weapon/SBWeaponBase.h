@@ -40,7 +40,7 @@ public:
     void InitializeWeapon(USBWeaponDataAsset* InData);
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StormBreaker|Weapon")
-    TObjectPtr<USBWeaponDataAsset> WeaponData;
+    TObjectPtr<USBWeaponDataAsset> WeaponData = nullptr;
 
     // --- State ---
 
@@ -93,7 +93,7 @@ public:
     // --- Components ---
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "StormBreaker|Weapon")
-    TObjectPtr<USkeletalMeshComponent> WeaponMeshComp;
+    TObjectPtr<USkeletalMeshComponent> WeaponMeshComp = nullptr;
 
     // --- Delegates ---
 
@@ -178,7 +178,7 @@ protected:
 
 private:
     UPROPERTY()
-    TObjectPtr<ASBCharacterBase> OwningCharacter;
+    TObjectPtr<ASBCharacterBase> OwningCharacter = nullptr;
 
     // Active attachments
     TArray<FSBAttachmentModifier> ActiveAttachments;

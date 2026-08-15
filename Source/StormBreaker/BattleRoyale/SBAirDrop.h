@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "NiagaraSystem.h"
 #include "Inventory/SBInventoryTypes.h"
 #include "SBAirDrop.generated.h"
 
@@ -55,10 +56,10 @@ public:
     // --- Components ---
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
-    TObjectPtr<UStaticMeshComponent> CrateMesh;
+    TObjectPtr<UStaticMeshComponent> CrateMesh = nullptr;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
-    TObjectPtr<UBoxComponent> InteractionBox;
+    TObjectPtr<UBoxComponent> InteractionBox = nullptr;
 
     // --- Config ---
 
@@ -69,7 +70,7 @@ public:
     float DropAltitude = 15000.0f;
 
     UPROPERTY(EditDefaultsOnly, Category = "StormBreaker|AirDrop")
-    TObjectPtr<UNiagaraSystem> SmokeTrailVFX;
+    TObjectPtr<UNiagaraSystem> SmokeTrailVFX = nullptr;
 
 protected:
     UPROPERTY(Replicated)
@@ -83,5 +84,5 @@ private:
     float GroundZ;
 
     UPROPERTY()
-    TObjectPtr<UNiagaraComponent> ActiveSmokeTrail;
+    TObjectPtr<UNiagaraComponent> ActiveSmokeTrail = nullptr;
 };
