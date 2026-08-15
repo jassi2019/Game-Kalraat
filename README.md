@@ -55,6 +55,7 @@ Source/StormBreaker/
 ├── Character/        — CharacterBase, AnimInstance, MovementComponent
 ├── Core/             — GameMode, GameState, GameInstance, PlayerController, PlayerState, AttributeSet
 ├── Inventory/        — InventoryComponent, InventoryTypes, LootManager, DeathCrate
+├── Environment/      — DayNightCycle, MapDefinition, POIMarker, BridgeBase, RoadSpline, PlayerSpawnPoint
 ├── Subsystems/       — SettingsSubsystem
 ├── UI/               — MobileTouchWidget
 └── Weapon/           — WeaponBase, WeaponComponent, WeaponDataAsset, WeaponPickup, ProjectileBase, WeaponTypes
@@ -65,7 +66,7 @@ Source/StormBreaker/
 | Phase | Name | Status |
 |---|---|---|
 | Phase 0 | Project Audit | COMPLETE |
-| Phase 1 | World Foundation (Map, Terrain, River, Roads, Day/Night) | PENDING |
+| Phase 1 | World Foundation (Map, Terrain, River, Roads, Day/Night) | COMPLETE (C++ — UE Editor map pending) |
 | Phase 2 | POI & Environment (18 POIs, Foliage, Weather, Audio) | PENDING |
 | Phase 3 | Horror Systems (Fear, Horror Zones, Chhaya AI) | PENDING |
 | Phase 4 | Gameplay Integration (Modify existing systems for KAALRAAT) | PENDING |
@@ -76,9 +77,12 @@ Source/StormBreaker/
 - 12 classes reusable as-is
 - 16 classes need modification for KAALRAAT
 - 0 classes need replacement
-- 18 new systems to be created
+- 18 new systems to be created (6 done in Phase 1)
 
-See [Docs/PHASE-0-AUDIT.md](Docs/PHASE-0-AUDIT.md) for the complete audit report.
+## Documentation
+
+- [Phase 0 — Project Audit](Docs/PHASE-0-AUDIT.md)
+- [Phase 1 — World Foundation](Docs/PHASE-1-WORLD-FOUNDATION.md)
 
 ## Repository
 
