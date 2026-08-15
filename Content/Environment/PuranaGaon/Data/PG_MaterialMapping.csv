@@ -1,0 +1,8 @@
+BlenderMaterial,UEMaterialInstance,TextureBC,TextureN,TextureORM,MaxSize
+Plaster,MI_PG_Plaster,T_PG_Plaster_BC,T_PG_Plaster_N,T_PG_Plaster_ORM,1024
+Concrete,MI_PG_Concrete,T_PG_Concrete_BC,T_PG_Concrete_N,T_PG_Concrete_ORM,1024
+Brick,MI_PG_Brick,T_PG_Brick_BC,T_PG_Brick_N,T_PG_Brick_ORM,1024
+Wood,MI_PG_Wood,T_PG_Wood_BC,T_PG_Wood_N,T_PG_Wood_ORM,1024
+Metal,MI_PG_Metal,T_PG_Metal_BC,T_PG_Metal_N,T_PG_Metal_ORM,512
+RoofTile,MI_PG_RoofTile,T_PG_RoofTile_BC,T_PG_RoofTile_N,T_PG_RoofTile_ORM,1024
+Thatch,MI_PG_Thatch,T_PG_Thatch_BC,T_PG_Thatch_N,T_PG_Thatch_ORM,1024
