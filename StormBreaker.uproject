@@ -19,11 +19,6 @@
                 "OnlineSubsystemEOS",
                 "Niagara"
             ]
-        },
-        {
-            "Name": "StormBreakerServer",
-            "Type": "Server",
-            "LoadingPhase": "Default"
         }
     ],
     "Plugins": [
