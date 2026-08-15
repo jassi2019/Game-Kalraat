@@ -70,6 +70,7 @@ Source/StormBreaker/
 | Phase 2 | 1km Vertical Slice (Purana Gaon, Mandir Hill, Escape Ghat) | COMPLETE (C++ + Layouts — UE Editor + Blender pending) |
 | Phase 3A | Purana Gaon Modular Kit (Blender scripts + specs) | COMPLETE |
 | Phase 3B | Purana Gaon Village Assembly (233 objects, 12 buildings) | COMPLETE |
+| Phase 3C | Purana Gaon UE 5.8 Integration (spawner, loot, materials) | COMPLETE (C++ + Data — UE Editor manual) |
 | Phase 3 | Horror Systems (Fear, Horror Zones, Chhaya AI) | PENDING |
 | Phase 4 | Gameplay Integration (Modify existing systems for KAALRAAT) | PENDING |
 | Phase 5 | Optimization (World Partition, Nanite, Lumen, HLOD, Mobile) | PENDING |
@@ -94,6 +95,7 @@ Source/StormBreaker/
 - [Phase 3A — Purana Gaon Modular Kit](Docs/Phase3A_PuranaGaon_ModularKit.md)
 - [Blender Pipeline Guide](Assets/Blender/README.md)
 - [Phase 3B — Purana Gaon Assembly](Docs/Phase3B_PuranaGaon_Assembly.md)
+- [Phase 3C — UE Integration](Docs/Phase3C_PuranaGaon_UnrealIntegration.md)
 
 ## Repository
 
