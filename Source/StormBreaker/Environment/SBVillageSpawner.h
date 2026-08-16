@@ -150,6 +150,18 @@ public:
     UFUNCTION(BlueprintCallable, CallInEditor, Category = "StormBreaker|Village")
     void ClearVillage();
 
+    // ===== ONE-CLICK COMPLETE GENERATION =====
+
+    /** Generates the COMPLETE Purana Gaon village with all 12 buildings, 40 loot spawns,
+     *  fences, and gates using hardcoded layout from Phase 3B design.
+     *  Automatically loads meshes from /Game/Environment/PuranaGaon/Meshes/. */
+    UFUNCTION(CallInEditor, Category = "Purana Gaon")
+    void GenerateCompleteVillage();
+
+    /** Removes all generated village actors. */
+    UFUNCTION(CallInEditor, Category = "Purana Gaon")
+    void ClearGeneratedVillage();
+
     // --- Queries ---
 
     UFUNCTION(BlueprintPure, Category = "StormBreaker|Village")
@@ -162,6 +174,31 @@ private:
     ASBModularBuilding* SpawnBuilding(const FSBBuildingDefinition& Def);
     ASBLootSpawnPoint* SpawnLootPoint(const FSBLootSpawnDefinition& Def);
 
+    // --- Mesh loading ---
+    UStaticMesh* LoadPGMesh(const FString& MeshName) const;
+
+    // --- Internal generation helpers ---
+    void AddPiece(FSBBuildingDefinition& Def, const FString& MeshName, FVector Loc, float YawDeg = 0.f);
+    FSBBuildingDefinition MakeBuilding(const FName& ID, ESBBuildingType Type, FVector Loc, float YawDeg,
+        int32 LootCount, bool bRooftop, int32 Entries);
+
+    // --- Building assemblers (match Phase 3B Blender assembly exactly) ---
+    void AssembleHouseSmall1(FSBBuildingDefinition& B);
+    void AssembleHouseSmall2(FSBBuildingDefinition& B);
+    void AssembleHouseSmall3(FSBBuildingDefinition& B);
+    void AssembleHouseSmall4(FSBBuildingDefinition& B);
+    void AssembleHouseMedium1(FSBBuildingDefinition& B);
+    void AssembleHouseMedium2(FSBBuildingDefinition& B);
+    void AssembleHouseTwoStory(FSBBuildingDefinition& B);
+    void AssembleShop1(FSBBuildingDefinition& B);
+    void AssembleShop2(FSBBuildingDefinition& B);
+    void AssembleWell(FSBBuildingDefinition& B);
+    void AssembleRuin(FSBBuildingDefinition& B);
+    void AssembleCompound(FSBBuildingDefinition& B);
+
     UPROPERTY()
     TArray<TObjectPtr<AActor>> SpawnedActors;
+
+    UPROPERTY()
+    TArray<TObjectPtr<AActor>> GeneratedActors;
 };
