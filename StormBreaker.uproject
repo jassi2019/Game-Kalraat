@@ -30,7 +30,9 @@
         { "Name": "Water", "Enabled": true },
         { "Name": "ChaosVehiclesPlugin", "Enabled": true },
         { "Name": "AudioModulation", "Enabled": true },
-        { "Name": "Metasound", "Enabled": true }
+        { "Name": "Metasound", "Enabled": true },
+        { "Name": "PCG", "Enabled": true },
+        { "Name": "PCGGeometryScriptInterop", "Enabled": true }
     ],
     "TargetPlatforms": [
         "Android",

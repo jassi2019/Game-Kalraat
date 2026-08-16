@@ -318,8 +318,9 @@ int32 USBEnvironmentCommandlet::Main(const FString& Params)
             FRotator WorldRot = BRot + FRotator(0, Pc.Yaw, 0);
 
             FString Label = FString::Printf(TEXT("%s_P%d"), *B.ID, i);
-            PlaceMesh(World, M, WorldLoc, WorldRot, FVector::OneVector, Label,
+            AStaticMeshActor* Piece = PlaceMesh(World, M, WorldLoc, WorldRot, FVector::OneVector, Label,
                 TEXT("PuranaGaon/Buildings/") + B.ID);
+            if (Piece) Piece->Tags.Add(FName(TEXT("VillageBuilding")));
             PieceCount++;
         }
     }
@@ -487,7 +488,8 @@ int32 USBEnvironmentCommandlet::Main(const FString& Params)
     {
         if (Plane)
         {
-            PlaceMesh(World, Plane, R.Pos, R.Rot, R.Scale, R.Name, TEXT("PuranaGaon/Roads"));
+            AStaticMeshActor* RoadActor = PlaceMesh(World, Plane, R.Pos, R.Rot, R.Scale, R.Name, TEXT("PuranaGaon/Roads"));
+            if (RoadActor) RoadActor->Tags.Add(FName(TEXT("VillagePath")));
             RoadCount++;
             TotalActors++;
         }

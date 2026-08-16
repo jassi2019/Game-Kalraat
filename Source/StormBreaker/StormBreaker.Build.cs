@@ -34,7 +34,8 @@ public class StormBreaker : ModuleRules
             "OnlineSubsystem",
             "OnlineSubsystemUtils",
             "NetCore",
-            "Water"
+            "Water",
+            "PCG"
         });
 
         PrivateDependencyModuleNames.AddRange(new string[]
