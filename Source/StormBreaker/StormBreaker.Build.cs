@@ -44,5 +44,16 @@ public class StormBreaker : ModuleRules
             "Json",
             "JsonUtilities"
         });
+
+        // Editor-only dependencies for commandlets and asset import
+        if (Target.bBuildEditor)
+        {
+            PrivateDependencyModuleNames.AddRange(new string[]
+            {
+                "UnrealEd",
+                "AssetTools",
+                "EditorScriptingUtilities"
+            });
+        }
     }
 }
