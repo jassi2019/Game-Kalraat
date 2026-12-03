@@ -16,3 +16,6 @@ Thumbs.db
 .DS_Store
 
 *.blend1
+
+# Downloaded third-party assets (re-fetch with Tools/download_polyhaven.py)
+Assets/ThirdParty/

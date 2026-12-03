@@ -1,0 +1,27 @@
+{
+ "island_tree_01": {
+  "card_size_m": 5.128,
+  "height_m": 5.027,
+  "width_m": 4.818
+ },
+ "island_tree_02": {
+  "card_size_m": 4.292,
+  "height_m": 3.407,
+  "width_m": 4.208
+ },
+ "island_tree_03": {
+  "card_size_m": 3.032,
+  "height_m": 2.615,
+  "width_m": 2.972
+ },
+ "tree_small_02": {
+  "card_size_m": 4.648,
+  "height_m": 4.557,
+  "width_m": 4.292
+ },
+ "jacaranda_tree": {
+  "card_size_m": 24.905,
+  "height_m": 19.469,
+  "width_m": 24.417
+ }
+}
