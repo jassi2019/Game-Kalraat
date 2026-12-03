@@ -1,7 +1,7 @@
 # Survivor (player character, male)
 
-Semi-realistic Indian survivor for KAALRAAT: wheatish skin, stubble, short black hair,
-muddy field jacket + jeans, worn boots, red/white **gamchha**.
+Semi-realistic Indian survivor for KAALRAAT: wheatish skin, stubble, short black hair, thick brows,
+olive stained field jacket + dirty jeans, brown leather boots, red/white gingham **gamchha** (cloth-simulated, wrapped around neck, ends hanging).
 
 | File | Kya hai |
 |---|---|
