@@ -20,10 +20,9 @@ Thumbs.db
 # Downloaded third-party assets (re-fetch with Tools/download_polyhaven.py)
 Assets/ThirdParty/
 
-# Fab se aaye bade packs (Epic account se dobara Add to Project karne hote hain)
-Content/CommonHazel/
-Content/PN_WildBerries/
-Content/Fab/
-Content/MSPresets/
-Content/Collections/
-Content/Developers/
+# Content mein sirf hamari apni cheezein git mein jati hain.
+# Fab / Marketplace ke packs (CommonHazel, janwar packs, etc.) licence ki wajah se repo mein NAHI jate;
+# unhe Epic account se dobara "Add to Project" karna hota hai.
+Content/*
+!Content/Environment/
+!Content/Maps/
