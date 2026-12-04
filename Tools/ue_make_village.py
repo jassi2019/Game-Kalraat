@@ -14,29 +14,33 @@ K = "/Game/African_slums_of_Kibera/Mesh/"
 items = []
 def add(asset, x, y, yaw, scale=1.0, dz=0.0, label=""): items.append({"asset": asset, "x": round(x * 100), "y": round(y * 100), "z": round((z(x, y) + dz) * 100), "yaw": round(yaw, 1), "scale": scale, "label": label})
 
-# --- Purana Gaon: ghar ek-doosre se door, raste se hat kar, chehra gaon ke beech ki taraf ---
+# --- Purana Gaon (mitti ka gaon): ghar ek-doosre se door, raste se hat kar, darwaza gaon ke beech (kuan) ki taraf ---
 PO = {k: (v[0] / 100, v[1] / 100) for k, v in L["poi_cm"].items()}
 cx, cy = PO["PuranaGaon"]; placed = []
-for _ in range(4000):
-    if len(placed) >= 22: break
-    r = rng.uniform(14, 52); t = rng.uniform(0, 2 * math.pi); x, y = cx + r * math.cos(t), cy + r * math.sin(t)
-    if road_dist(x, y) < 9 or any(math.hypot(x - px, y - py) < 17 for px, py in placed): continue
-    if abs(z(x + 5, y) - z(x - 5, y)) > 0.9 or abs(z(x, y + 5) - z(x, y - 5)) > 0.9: continue
-    placed.append((x, y)); n = int(rng.integers(1, 8))
-    yaw = math.degrees(math.atan2(cy - y, cx - x)) + rng.uniform(-25, 25)
-    add(f"{K}Houses/SM_House_0{n}", x, y, yaw, 1.0, -0.15, f"House_{len(placed):02d}")
-    add(f"{K}Houses/SM_Props_0{n}", x, y, yaw, 1.0, -0.15, f"HouseProps_{len(placed):02d}")
-# bijli ke khambe raste ke kinare
+FRONT = float(os.environ.get("KR_FRONT", "-90"))     # import ke baad mesh ka saamna +Y hai -> yaw mein -90
+HOUSES = ["SM_Mud_House_A", "SM_Mud_House_B", "SM_Mud_House_C", "SM_Mud_House_D", "SM_Mud_House_F", "SM_Mud_Hut_Round", "SM_Mud_House_A", "SM_Mud_House_C", "SM_Mud_House_E", "SM_Mud_House_F", "SM_Mud_Hut_Round", "SM_Mud_Ruin"]
+free = lambda x, y, r: road_dist(x, y) > 5 and all(math.hypot(x - px, y - py) > r + pr for px, py, pr in placed)
+add("SM_Mud_Well", cx + 3, cy + 6, 20, 1.0, -0.05, "Kuan"); placed.append((cx + 3, cy + 6, 4))
+for _ in range(6000):
+    if len([p for p in placed if p[2] >= 7]) >= 24: break
+    r = rng.uniform(13, 62); t = rng.uniform(0, 2 * math.pi); x, y = cx + r * math.cos(t), cy + r * math.sin(t)
+    if road_dist(x, y) < 9 or not free(x, y, 8): continue
+    if abs(z(x + 5, y) - z(x - 5, y)) > 0.8 or abs(z(x, y + 5) - z(x, y - 5)) > 0.8: continue
+    n = len([p for p in placed if p[2] >= 7]); name = HOUSES[n % len(HOUSES)]; placed.append((x, y, 7.5))
+    ang = math.degrees(math.atan2(cy - y, cx - x)); yaw = ang + FRONT + rng.uniform(-18, 18)
+    add(name, x, y, yaw, 1.0, -0.22, f"Ghar_{n + 1:02d}")
+    fx, fy = math.cos(math.radians(ang)), math.sin(math.radians(ang)); sx, sy = -fy, fx
+    def near(d, side, asset, label, rot=None, dz=0.0):
+        px, py = x + fx * d + sx * side, y + fy * d + sy * side
+        if road_dist(px, py) > 3: add(asset, px, py, rng.uniform(0, 360) if rot is None else rot, 1.0, dz, f"{label}_{n + 1:02d}")
+    if name != "SM_Mud_Ruin":
+        if n % 2 == 0: near(7.5, 2.5, "SM_Mud_Charpai", "Charpai", yaw + rng.uniform(-30, 30))
+        if n % 3 == 0: near(6.5, -3.5, "SM_Mud_Matke", "Matke")
+        if n % 4 == 1: near(8.5, -1.0, "SM_Mud_Tulsi", "Tulsi", yaw)
+        if n % 3 == 1: near(-1.0, 8.0, "SM_Mud_Haystack", "Bhoosa")
+        if n % 5 == 2: near(0.5, -9.0, "SM_Mud_Shed", "PashuShala", yaw)
+        if n % 2 == 1: near(-7.0, 0.0, "SM_Mud_Wall_6m", "Deewar", yaw, -0.05)
 main = roads[0]
-for i in range(2, len(main) - 1, 5):
-    x, y = main[i]; dx, dy = main[i + 1] - main[i]; n = math.hypot(dx, dy)
-    add(f"{K}Props/SM_electric_pole_0{1 + (i // 5) % 3}", x - dy / n * 4.5, y + dx / n * 4.5, math.degrees(math.atan2(dy, dx)), 1.0, -0.2, f"Pole_{i:02d}")
-# lakdi/int ke dher gaon mein
-for i in range(14):
-    for _ in range(50):
-        r = rng.uniform(8, 50); t = rng.uniform(0, 2 * math.pi); x, y = cx + r * math.cos(t), cy + r * math.sin(t)
-        if road_dist(x, y) > 4 and all(math.hypot(x - px, y - py) > 9 for px, py in placed): break
-    add(K + "Props/" + ["SM_stack_of_boards_01", "SM_stack_of_logs_01", "SM_bricklaying_01", "SM_stack_of_boards_02"][i % 4], x, y, rng.uniform(0, 360), 1.0, 0, f"Stack_{i:02d}")
 # bail-gaadi raste par, gaon ke bahar
 bx, by = main[8]; d = main[9] - main[8]
 out = {"village": items, "cart": {"x": round(bx * 100), "y": round(by * 100), "z": round(z(bx, by) * 100), "yaw": round(math.degrees(math.atan2(d[1], d[0])), 1)},

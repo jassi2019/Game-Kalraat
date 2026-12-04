@@ -15,9 +15,10 @@ def place(obj, x, y, z, yaw, scale, label, folder, ground=False):
     if ground:   # model ka sabse nichla hissa zameen par
         o, e = a.get_actor_bounds(False); a.add_actor_world_offset(unreal.Vector(x - o.x, y - o.y, z - (o.z - e.z)), False, False)
     return a
+MUD = {str(a.asset_name): a.get_asset() for a in ar.get_assets_by_path("/Game/Environment/MudVillage/Meshes", recursive=True) if str(a.asset_class_path.asset_name) == "StaticMesh"}
 n = 0
 for it in D["village"]:
-    obj = unreal.load_asset(it["asset"])
+    obj = unreal.load_asset(it["asset"]) if it["asset"].startswith("/") else MUD.get(it["asset"])
     if not obj: print("MISSING", it["asset"]); continue
     place(obj, it["x"], it["y"], it["z"], it["yaw"], it["scale"], it["label"], "Village"); n += 1
 print("village actors", n)
