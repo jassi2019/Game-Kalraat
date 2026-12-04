@@ -26,3 +26,6 @@ Assets/ThirdParty/
 Content/*
 !Content/Environment/
 !Content/Maps/
+
+# Fab/launcher ki khali marker file
+$movedMarker
