@@ -17,6 +17,7 @@ for g in data["groups"]:
     if not act:
         act = eas.spawn_actor_from_class(unreal.Actor, unreal.Vector(0, 0, 0)); act.set_actor_label("KR_Scatter_" + g["group"])
         act.set_folder_path("Scatter"); actors[g["group"]] = act
+        act.root_component.set_mobility(unreal.ComponentMobility.STATIC)   # warna Play par "not static" warning aati hai
     root = sds.k2_gather_subobject_data_for_instance(act)[0]
     p = unreal.AddNewSubobjectParams(); p.set_editor_property("parent_handle", root)
     p.set_editor_property("new_class", unreal.HierarchicalInstancedStaticMeshComponent)
