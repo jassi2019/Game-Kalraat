@@ -31,7 +31,7 @@ dry = (h > -3.3).astype(np.float32)                       # paani ke upar
 open_ = np.clip(1 - 2.5 * (W["Dirt"] + W["Mud"]), 0, 1)   # raste / khet / gaon ka aangan khali
 ys, xs = np.mgrid[0:N, 0:N]
 def away(cx, cy, r): return np.clip((np.hypot(xs - (cx + H), ys - (cy + H)) - r) / 15, 0, 1)
-clear = away(-200, 0, 55) * away(300, -250, 28) * away(250, 200, 30)   # gaon, mandir, ghat ke beech jagah
+clear = away(-200, 0, 58) * away(300, -250, 28) * away(250, 200, 30)   # gaon, mandir, ghat ke beech jagah
 
 SPECS = [  # name, meshes, density map, scale range, sink cm, cull (cm), collide
     ("rocks_big", [mp("rock_moss_set_01", f"rock_moss_set_01_rock0{i}") for i in range(1, 7)],
@@ -45,11 +45,11 @@ SPECS = [  # name, meshes, density map, scale range, sink cm, cull (cm), collide
     ("ferns", [mp("fern_02", f"fern_02_{c}") for c in "abcd"],
         (0.030 * W["Forest"] + 0.012 * W["Swamp"] + 0.001 * W["Grass"]) * dry * open_ * clear, (1.0, 2.0), 3, 9000, False),
     ("trees_big", [f"/Game/CommonHazel/Geometry/SimpleWind/SM_CommonHazel_Field_0{i}" for i in (1, 2, 3)],
-        (0.0045 * W["Forest"] + 0.00035 * W["Grass"] + 0.0015 * W["Swamp"]) * dry * open_ * clear, (1.1, 1.7), 10, 0, True),
+        (0.0075 * W["Forest"] + 0.0016 * W["Grass"] + 0.003 * W["Swamp"]) * dry * open_ * clear, (1.3, 2.1), 10, 0, True),
     ("trees_forest", [f"/Game/CommonHazel/Geometry/SimpleWind/SM_CommonHazel_Forest_0{i}" for i in (1, 2, 3, 4)],
-        (0.011 * W["Forest"] + 0.0006 * W["Grass"] + 0.004 * W["Swamp"] + 0.001 * W["Riverbank"]) * dry * open_ * clear, (1.2, 2.2), 10, 0, True),
+        (0.019 * W["Forest"] + 0.0035 * W["Grass"] + 0.007 * W["Swamp"] + 0.002 * W["Riverbank"]) * dry * open_ * clear, (1.2, 2.2), 10, 0, True),
     ("saplings", [f"/Game/CommonHazel/Geometry/SimpleWind/SM_CommonHazel_Sapling_0{i}" for i in (1, 2, 3, 4)],
-        (0.010 * W["Forest"] + 0.0012 * W["Grass"] + 0.004 * W["Swamp"]) * dry * open_ * clear, (0.9, 1.6), 5, 15000, False),
+        (0.012 * W["Forest"] + 0.004 * W["Grass"] + 0.005 * W["Swamp"]) * dry * open_ * clear, (0.9, 1.6), 5, 15000, False),
     ("seedlings", [f"/Game/CommonHazel/Geometry/SimpleWind/SM_CommonHazel_Seedling_0{i}" for i in (1, 2, 3, 4)],
         (0.030 * W["Forest"] + 0.006 * W["Grass"] + 0.01 * W["Swamp"]) * dry * open_ * clear, (0.9, 1.6), 3, 7000, False),
     ("berries", [f"/Game/PN_WildBerries/Meshes/Blackberry/Blackberry_0{i}" for i in (1, 2, 3, 4, 7, 8)] + [f"/Game/PN_WildBerries/Meshes/Blueberry/Blueberry_0{i}" for i in (1, 2, 3, 4, 5, 8)],
