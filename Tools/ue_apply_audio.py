@@ -1,0 +1,47 @@
+# Editor ke andar (bridge se): awaazein import karke map mein rakhta hai (jharna, nadi, samundar, jungle, gaon, janwar).
+import os, json
+at = unreal.AssetToolsHelpers.get_asset_tools(); eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem); eal = unreal.EditorAssetLibrary
+SRC = "C:/Unreal/Kaalraat/Saved/Audio"; DST = "/Game/Environment/Audio"
+tasks = []
+for f in sorted(os.listdir(SRC)):
+    if f.endswith(".wav"):
+        t = unreal.AssetImportTask(); t.set_editor_property("filename", f"{SRC}/{f}"); t.set_editor_property("destination_path", DST)
+        t.set_editor_property("automated", True); t.set_editor_property("replace_existing", True); t.set_editor_property("save", True); tasks.append(t)
+at.import_asset_tasks(tasks)
+S = {}
+for f in os.listdir(SRC):
+    n = f[:-4]; sw = unreal.load_asset(f"{DST}/{n}")
+    if sw: sw.set_editor_property("looping", True); eal.save_loaded_asset(sw); S[n] = sw
+print("sounds", len(S))
+for a in eas.get_all_level_actors():
+    if a.get_actor_label().startswith("KRS_"): eas.destroy_actor(a)
+warn = set()
+def amb(label, snd, loc, inner, falloff, vol, spatial=True):
+    a = eas.spawn_actor_from_class(unreal.AmbientSound, unreal.Vector(*loc)); a.set_actor_label("KRS_" + label); a.set_folder_path("Audio")
+    c = a.audio_component; c.set_sound(S[snd]); c.set_editor_property("volume_multiplier", vol); c.set_editor_property("auto_activate", True)
+    try:
+        c.set_editor_property("allow_spatialization", spatial); c.set_editor_property("override_attenuation", spatial)
+        if spatial:
+            st = c.get_editor_property("attenuation_overrides")
+            for k, v in (("falloff_distance", float(falloff)), ("attenuation_shape_extents", unreal.Vector(inner, 0, 0)), ("spatialize", True)):
+                try: st.set_editor_property(k, v)
+                except Exception as e: warn.add(f"{k}: {e}")
+            c.set_editor_property("attenuation_overrides", st)
+    except Exception as e: warn.add(str(e))
+    return a
+L = json.load(open("C:/Unreal/Kaalraat/Assets/Map/Island_1km/Slice_1km_Layout.json")); n = 0
+jx, jy = L["poi_cm"]["Jharna"]; amb("Jharna", "A_Jharna", (jx, jy - 2500, L["pool_level_cm"] + 1500), 1800, 14000, 1.0); n += 1
+for i, p in enumerate(L["river_cm"][6::9]): amb(f"Nadi_{i:02d}", "A_Nadi", (p[0], p[1], p[2] + 100), 700, 4500, 0.6); n += 1
+for i, p in enumerate(json.load(open("C:/Unreal/Kaalraat/Saved/sea_points.json"))): amb(f"Samundar_{i:02d}", "A_Samundar", p, 4000, 16000, 0.7); n += 1
+amb("Jungle", "A_Jungle", (0, 0, 3000), 0, 0, 0.35, False); n += 1
+gx, gy = L["poi_cm"]["PuranaGaon"]; amb("Gaon", "A_Gaon", (gx, gy, 600), 5000, 7000, 0.6); n += 1
+VO = {"Sher": ("V_Sher", 3, 800, 32000, 1.0), "Sherni": ("V_Sher", 3, 800, 26000, 0.8), "Bhediya": ("V_Bhediya", 3, 600, 28000, 0.9), "Kauwa": ("V_Kauwa", 3, 300, 7000, 0.8), "Haathi": ("V_Haathi", 2, 800, 30000, 1.0)}
+k = 0
+for a in eas.get_all_level_actors():
+    lab = a.get_actor_label()
+    if not lab.startswith("KRA_"): continue
+    sp = lab[4:].rsplit("_", 1)[0]
+    if sp in VO:
+        base, cnt, inner, fall, vol = VO[sp]; l = a.get_actor_location(); amb("Voice_" + lab[4:], f"{base}_{k % cnt + 1}", (l.x, l.y, l.z + 100), inner, fall, vol); k += 1
+print("ambient", n, "voices", k, "warnings", sorted(warn)[:4])
+print(unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level())
