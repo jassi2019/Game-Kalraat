@@ -1,0 +1,64 @@
+"""Layer masks + height se pathar/jhaadi/fern/ghaas ki jagah (positions) nikalta hai -> Saved/scatter.json
+Run: python Tools/ue_make_scatter.py   phir editor mein Tools/ue_apply_scatter.py (bridge se)
+"""
+import os, json, numpy as np
+from PIL import Image
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SRC = os.path.join(ROOT, "Assets", "Map", "Slice_1km")
+N = 1009; H = 504
+h = np.load(os.path.join(SRC, "height_m.npy")).astype(np.float32)
+W = {n: np.asarray(Image.open(os.path.join(SRC, "Layers", f"Slice_1km_{n}.png")).convert("L")).astype(np.float32) / 255 for n in
+     ["Grass", "Forest", "Mud", "Rock", "Riverbank", "Dirt", "Swamp"]}
+gy, gx = np.gradient(h); slope = np.hypot(gx, gy)
+rng = np.random.default_rng(7)
+P = "/Game/Environment/PolyHaven/"
+def mp(pack, name): return f"{P}{pack}/{pack}/StaticMeshes/{name}"
+
+def sample(density, count_hint):
+    """density: (N,N) array instances per m2. Rejection-sample continuous positions."""
+    dmax = float(density.max()); out = []
+    if dmax <= 0: return np.zeros((0, 2))
+    tries = int(N * N * dmax * 1.05) + 10
+    x = rng.uniform(0, N - 1.001, tries); y = rng.uniform(0, N - 1.001, tries)
+    keep = rng.uniform(0, dmax, tries) < density[y.astype(int), x.astype(int)]
+    return np.stack([x[keep], y[keep]], 1)
+
+def height_at(p):
+    x0 = p[:, 0].astype(int); y0 = p[:, 1].astype(int); fx = p[:, 0] - x0; fy = p[:, 1] - y0
+    return (h[y0, x0] * (1 - fx) * (1 - fy) + h[y0, x0 + 1] * fx * (1 - fy) + h[y0 + 1, x0] * (1 - fx) * fy + h[y0 + 1, x0 + 1] * fx * fy)
+
+dry = (h > -3.3).astype(np.float32)                       # paani ke upar
+open_ = np.clip(1 - 2.5 * (W["Dirt"] + W["Mud"]), 0, 1)   # raste / khet / gaon ka aangan khali
+ys, xs = np.mgrid[0:N, 0:N]
+def away(cx, cy, r): return np.clip((np.hypot(xs - (cx + H), ys - (cy + H)) - r) / 15, 0, 1)
+clear = away(-200, 0, 55) * away(300, -250, 28) * away(250, 200, 30)   # gaon, mandir, ghat ke beech jagah
+
+SPECS = [  # name, meshes, density map, scale range, sink cm, cull (cm), collide
+    ("rocks_big", [mp("rock_moss_set_01", f"rock_moss_set_01_rock0{i}") for i in range(1, 7)],
+        (0.006 * W["Rock"] + 0.0012 * W["Riverbank"] + 0.0006 * W["Forest"] + 0.00012 * W["Grass"]) * dry * clear, (0.6, 1.6), 25, 0, True),
+    ("rocks_mid", [mp("rock_moss_set_02", f"rock_moss_set_02_rock{i:02d}") for i in range(7, 14)],
+        (0.008 * W["Rock"] + 0.004 * W["Riverbank"] + 0.0012 * W["Forest"] + 0.0003 * W["Grass"]) * dry * clear, (0.5, 1.3), 12, 25000, True),
+    ("boulders", [mp("boulder_01", "boulder_01")],
+        (0.002 * W["Rock"] + 0.0004 * W["Forest"]) * dry * clear, (1.2, 2.6), 30, 0, True),
+    ("shrubs", [mp("shrub_02", f"shrub_02_{c}") for c in "abcd"],
+        (0.012 * W["Forest"] + 0.0025 * W["Grass"] + 0.006 * W["Swamp"]) * dry * open_ * clear, (0.9, 1.9), 6, 18000, False),
+    ("ferns", [mp("fern_02", f"fern_02_{c}") for c in "abcd"],
+        (0.030 * W["Forest"] + 0.012 * W["Swamp"] + 0.001 * W["Grass"]) * dry * open_ * clear, (1.0, 2.0), 3, 9000, False),
+    ("grass_tall", [mp("grass_medium_01", f"grass_medium_01_tall_{c}_LOD0") for c in "abc"] + [mp("grass_medium_02", "grass_medium_02_a")],
+        (0.075 * W["Grass"] + 0.045 * W["Forest"] + 0.06 * W["Swamp"] + 0.03 * W["Riverbank"]) * dry * open_ * clear, (2.6, 4.6), 4, 6500, False),
+    ("grass_clump", [mp("grass_medium_02", f"grass_medium_02_{c}") for c in "cde"],
+        (0.020 * W["Grass"] + 0.010 * W["Forest"]) * dry * open_ * clear, (1.8, 3.2), 3, 8000, False),
+    ("stumps", [mp("tree_stump_01", "tree_stump_01"), mp("dead_tree_trunk_02", "dead_tree_trunk_02")],
+        (0.0007 * W["Forest"] + 0.0004 * W["Swamp"]) * dry * clear, (0.8, 1.3), 8, 25000, True),
+]
+out = {"groups": []}; total = 0
+for name, meshes, dens, (s0, s1), sink, cull, collide in SPECS:
+    p = sample(dens, 0); z = height_at(p)
+    idx = rng.integers(0, len(meshes), len(p)); yaw = rng.uniform(0, 360, len(p)); sc = rng.uniform(s0, s1, len(p))
+    for mi, m in enumerate(meshes):
+        k = idx == mi
+        inst = np.stack([(p[k, 0] - H) * 100, (p[k, 1] - H) * 100, z[k] * 100 - sink * sc[k], yaw[k], sc[k]], 1)
+        out["groups"].append({"group": name, "mesh": m, "cull": cull, "collide": collide, "inst": np.round(inst, 1).tolist()})
+    total += len(p); print(f"{name:12s} {len(p):6d}")
+json.dump(out, open(os.path.join(ROOT, "Saved", "scatter.json"), "w"))
+print("total", total)
