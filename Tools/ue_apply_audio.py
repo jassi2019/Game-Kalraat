@@ -35,7 +35,7 @@ for i, p in enumerate(L["river_cm"][6::9]): amb(f"Nadi_{i:02d}", "A_Nadi", (p[0]
 for i, p in enumerate(json.load(open("C:/Unreal/Kaalraat/Saved/sea_points.json"))): amb(f"Samundar_{i:02d}", "A_Samundar", p, 4000, 16000, 0.7); n += 1
 amb("Jungle", "A_Jungle", (0, 0, 3000), 0, 0, 0.35, False); n += 1
 gx, gy = L["poi_cm"]["PuranaGaon"]; amb("Gaon", "A_Gaon", (gx, gy, 600), 5000, 7000, 0.6); n += 1
-VO = {"Sher": ("V_Sher", 3, 800, 32000, 1.0), "Sherni": ("V_Sher", 3, 800, 26000, 0.8), "Bhediya": ("V_Bhediya", 3, 600, 28000, 0.9), "Kauwa": ("V_Kauwa", 3, 300, 7000, 0.8), "Haathi": ("V_Haathi", 2, 800, 30000, 1.0)}
+VO = {"Sher": ("V_Sher", 3, 800, 32000, 1.0), "Sherni": ("V_Sher", 3, 800, 26000, 0.8), "Bhediya": ("V_Bhediya", 3, 600, 28000, 0.9), "Kauwa": ("V_Kauwa", 3, 300, 7000, 0.8), "Haathi": ("V_Haathi", 2, 800, 30000, 1.0), "Magarmach": ("V_Magarmach", 2, 500, 12000, 0.9)}
 k = 0
 for a in eas.get_all_level_actors():
     lab = a.get_actor_label()

@@ -26,14 +26,27 @@ def timeline(sec, events):
     for t0, s, g in events:
         i = int(t0 * SR); m = min(len(s), len(x) - i); x[i:i + m] += s[:m] * g
     return x
+def clip(sp, maxlen):
+    """Asli recording ka sabse zordaar hissa (maxlen second), dono sire dheeme karke."""
+    import soundfile as sf
+    d = os.path.join(ROOT, "Saved", "AudioDL"); f = next(os.path.join(d, n) for n in os.listdir(d) if n.split(".")[0] == sp and n.rsplit(".", 1)[-1] in ("wav", "ogg", "flac"))
+    x, sr = sf.read(f); x = x.mean(1) if x.ndim > 1 else x; x = np.interp(np.arange(int(len(x) * SR / sr)) * sr / SR, np.arange(len(x)), x)
+    n = min(len(x), int(maxlen * SR)); c = np.cumsum(x ** 2); i = int(np.argmax(c[n:] - c[:-n])) if len(x) > n else 0      # sabse zyada taaqat wali khidki
+    y = x[i:i + n].copy(); k = int(0.25 * SR); y[:k] *= np.linspace(0, 1, k); y[-k:] *= np.linspace(1, 0, k); return y / (np.abs(y).max() + 1e-9)
+REAL = {}
+for sp, ml in (("Sher", 7.0), ("Bhediya", 9.0), ("Magarmach", 6.0)):
+    try: REAL[sp] = clip(sp, ml); print(sp, "asli recording", round(len(REAL[sp]) / SR, 1), "s")
+    except Exception as e: print(sp, "recording nahi mili, banayi hui awaaz:", e)
 for v in range(3):                                   # Sher: 50-70 s mein 1-2 dahaad
-    S = [52, 66, 58][v]; ev = [(rng.uniform(6, S * 0.4), roar(rng.uniform(2.2, 3.0)), 1.0)]
-    if v != 1: ev.append((rng.uniform(S * 0.55, S - 6), roar(rng.uniform(1.6, 2.2)), 0.7))
+    S = [52, 66, 58][v]; r1 = REAL.get("Sher"); ev = [(rng.uniform(6, S * 0.4), r1 if r1 is not None else roar(rng.uniform(2.2, 3.0)), 1.0)]
+    if v != 1: ev.append((rng.uniform(S * 0.6, S - 9), r1[:int(len(r1) * 0.6)] * np.linspace(1, 0, int(len(r1) * 0.6)) ** 0.3 if r1 is not None else roar(rng.uniform(1.6, 2.2)), 0.7))
     save(f"V_Sher_{v + 1}", timeline(S, ev))
-for v in range(3):                                   # Bhediya: lambi hoo-hoo, kabhi do baar
-    S = [48, 61, 55][v]; t0 = rng.uniform(5, S * 0.45); ev = [(t0, howl(rng.uniform(3.6, 4.6)), 1.0)]
-    if v != 0: ev.append((t0 + rng.uniform(6, 9), howl(rng.uniform(3.0, 3.8)), 0.8))
-    save(f"V_Bhediya_{v + 1}", timeline(S, ev), 0.7)
+for v in range(3):                                   # Bhediya: lambi hoo-hoo
+    S = [48, 61, 55][v]; r1 = REAL.get("Bhediya"); t0 = rng.uniform(5, S * 0.4); ev = [(t0, r1 if r1 is not None else howl(rng.uniform(3.6, 4.6)), 1.0)]
+    save(f"V_Bhediya_{v + 1}", timeline(S, ev), 0.75)
+if "Magarmach" in REAL:
+    for v in range(2):
+        S = [57, 71][v]; save(f"V_Magarmach_{v + 1}", timeline(S, [(rng.uniform(8, S - 10), REAL["Magarmach"], 1.0)]), 0.8)
 for v in range(3):                                   # Kauwa: 3-4 kaanv ke jhund, 20-30 s ke antar par
     S = [27, 34, 23][v]; ev = []
     for g in range(2):
