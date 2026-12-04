@@ -34,6 +34,14 @@ def away(cx, cy, r): return np.clip((np.hypot(xs - (cx + H), ys - (cy + H)) - r)
 _poi = {k: (v[0] / 100, v[1] / 100) for k, v in json.load(open(os.path.join(SRC, "Slice_1km_Layout.json")))["poi_cm"].items()}
 clear = away(*_poi["PuranaGaon"], 62) * away(*_poi["MandirHill"], 28) * away(*_poi["EscapeGhat"], 30)   # gaon, mandir, ghat ke beech jagah
 if "Jharna" in _poi: clear = clear * away(*_poi["Jharna"], 36)
+# nadi ke paani mein kuch na uge
+_riv = json.load(open(os.path.join(SRC, "Slice_1km_Layout.json"))).get("river_cm")
+if _riv:
+    _d = np.full((N, N), 1e9, np.float32); _pts = [(p[0] / 100 + H, p[1] / 100 + H) for p in _riv]
+    for _i, ((x0, y0), (x1, y1)) in enumerate(zip(_pts[:-1], _pts[1:])):
+        vx, vy = x1 - x0, y1 - y0; t = np.clip(((xs - x0) * vx + (ys - y0) * vy) / (vx * vx + vy * vy + 1e-6), 0, 1)
+        _d = np.minimum(_d, np.hypot(xs - (x0 + t * vx), ys - (y0 + t * vy)) - (6 + 7 * _i / len(_pts)))
+    clear = clear * np.clip((_d - 2.5) / 4, 0, 1)
 
 SPECS = [  # name, meshes, density map, scale range, sink cm, cull (cm), collide
     ("rocks_big", [mp("rock_moss_set_01", f"rock_moss_set_01_rock0{i}") for i in range(1, 7)],
