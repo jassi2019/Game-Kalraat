@@ -19,3 +19,11 @@ Thumbs.db
 
 # Downloaded third-party assets (re-fetch with Tools/download_polyhaven.py)
 Assets/ThirdParty/
+
+# Fab se aaye bade packs (Epic account se dobara Add to Project karne hote hain)
+Content/CommonHazel/
+Content/PN_WildBerries/
+Content/Fab/
+Content/MSPresets/
+Content/Collections/
+Content/Developers/
