@@ -53,7 +53,9 @@ public class StormBreaker : ModuleRules
             {
                 "UnrealEd",
                 "AssetTools",
-                "EditorScriptingUtilities"
+                "EditorScriptingUtilities",
+                "Landscape",
+                "MaterialEditor"
             });
         }
     }
