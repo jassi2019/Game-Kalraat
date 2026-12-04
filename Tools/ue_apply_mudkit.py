@@ -29,12 +29,14 @@ ds = mel.create_material_expression(m, unreal.MaterialExpressionDesaturation, -5
 ti = mel.create_material_expression(m, unreal.MaterialExpressionVectorParameter, -550, -450); ti.set_editor_property("parameter_name", "Tint"); ti.set_editor_property("default_value", unreal.LinearColor(1, 1, 1, 1))
 mu = mel.create_material_expression(m, unreal.MaterialExpressionMultiply, -300, -300); mel.connect_material_expressions(ds, "", mu, "A"); mel.connect_material_expressions(ti, "", mu, "B")
 ro = mel.create_material_expression(m, unreal.MaterialExpressionScalarParameter, -300, 100); ro.set_editor_property("parameter_name", "Roughness"); ro.set_editor_property("default_value", 0.9)
-mel.connect_material_property(mu, "", unreal.MaterialProperty.MP_BASE_COLOR); mel.connect_material_property(nm, "RGB", unreal.MaterialProperty.MP_NORMAL); mel.connect_material_property(ro, "", unreal.MaterialProperty.MP_ROUGHNESS)
+vc = mel.create_material_expression(m, unreal.MaterialExpressionVertexColor, -300, -520)      # Blender se aaya mail/seelan ka naksha
+mv = mel.create_material_expression(m, unreal.MaterialExpressionMultiply, -100, -350); mel.connect_material_expressions(mu, "", mv, "A"); mel.connect_material_expressions(vc, "R", mv, "B")
+mel.connect_material_property(mv, "", unreal.MaterialProperty.MP_BASE_COLOR); mel.connect_material_property(nm, "RGB", unreal.MaterialProperty.MP_NORMAL); mel.connect_material_property(ro, "", unreal.MaterialProperty.MP_ROUGHNESS)
 m.set_editor_property("two_sided", True); mel.recompile_material(m); eal.save_loaded_asset(m)
 SLOT = {  # slot: texture, tint, desaturate, roughness
- "Wall_Mud": ("clay_plaster", (0.62, 0.47, 0.35), 0.6, 0.95), "Wall_MudDark": ("clay_plaster", (0.48, 0.36, 0.27), 0.6, 0.95), "Dado_Geru": ("rough_plaster_broken", (0.40, 0.14, 0.09), 0.9, 0.9),
- "Lime": ("rough_plaster_broken", (0.80, 0.76, 0.66), 0.8, 0.85), "Plinth": ("brown_mud_03", (0.75, 0.6, 0.46), 0.5, 0.95), "Wood": ("weathered_brown_planks", (0.7, 0.6, 0.5), 0.2, 0.8),
- "Door": ("old_planks_02", (0.55, 0.62, 0.6), 0.3, 0.75), "Roof_Thatch": ("thatch_roof_angled", (0.85, 0.78, 0.6), 0.2, 0.95), "Roof_Tile": ("clay_roof_tiles_02", (0.50, 0.36, 0.30), 0.45, 0.85),
+ "Wall_Mud": ("clay_plaster", (0.62, 0.47, 0.35), 0.6, 0.95), "Wall_MudDark": ("clay_plaster", (0.48, 0.36, 0.27), 0.6, 0.95), "Dado_Geru": ("clay_plaster", (0.42, 0.17, 0.11), 0.85, 0.95),
+ "Lime": ("clay_plaster", (0.78, 0.72, 0.6), 0.85, 0.97), "Plinth": ("brown_mud_03", (0.75, 0.6, 0.46), 0.5, 0.95), "Wood": ("weathered_brown_planks", (0.7, 0.6, 0.5), 0.2, 0.8),
+ "Door": ("old_planks_02", (0.55, 0.62, 0.6), 0.3, 0.75), "Roof_Thatch": ("thatch_roof_angled", (0.85, 0.78, 0.6), 0.2, 0.95), "Roof_Tile": ("clay_roof_tiles_02", (0.36, 0.27, 0.23), 0.75, 0.9),
  "Iron": ("old_planks_02", (0.08, 0.07, 0.06), 1.0, 0.6), "Clay": ("clay_floor_001", (0.50, 0.24, 0.15), 0.7, 0.7), "Rope": ("thatch_roof_angled", (1.0, 0.92, 0.72), 0.6, 0.95),
  "Stone": ("mossy_stone_wall", (0.85, 0.85, 0.82), 0.2, 0.9), "Straw": ("thatch_roof_angled", (1.1, 0.95, 0.6), 0.3, 0.95)}
 MI = {}

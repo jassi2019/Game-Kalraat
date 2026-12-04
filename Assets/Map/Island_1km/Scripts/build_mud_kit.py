@@ -32,85 +32,144 @@ def cyl(r, hgt, loc, mat, seg=10, uv=1.0, r2=None):
 def sphere(r, loc, mat, sz=1.0):
     bpy.ops.mesh.primitive_uv_sphere_add(radius=r, segments=14, ring_count=8, location=loc); o = bpy.context.active_object; o.scale.z = sz
     o.data.materials.append(M(mat)); box_uv(o, 1.0); bpy.ops.object.shade_smooth(); parts.append(o); return o
+TEXN = bpy.data.textures.new("kr_noise", 'CLOUDS'); TEXN.noise_scale = 0.9; TEXN.noise_depth = 2
+TEXF = bpy.data.textures.new("kr_fine", 'CLOUDS'); TEXF.noise_scale = 0.25
+def organic(o, bevel=0.1, sub=2, amp=0.07, fine=0.02):
+    """Haath se lipi mitti jaisa: kone gol, satah halki ubad-khabad."""
+    if bevel: m = o.modifiers.new('b', 'BEVEL'); m.width = bevel; m.segments = 2
+    if sub: m = o.modifiers.new('sd', 'SUBSURF'); m.subdivision_type = 'SIMPLE'; m.levels = sub; m.render_levels = sub
+    for tex, st in ((TEXN, amp), (TEXF, fine)):
+        if st: m = o.modifiers.new('d', 'DISPLACE'); m.texture = tex; m.strength = st; m.texture_coords = 'GLOBAL'; m.mid_level = 0.5
+    return o
 def finish(name):
     global parts
+    import random; random.seed(hash(name) % 1000)
     bpy.ops.object.select_all(action='DESELECT')
     for o in parts: o.select_set(True)
     bpy.context.view_layer.objects.active = parts[0]
     bpy.ops.object.convert(target='MESH'); bpy.ops.object.join(); o = bpy.context.active_object; o.name = name; o.data.name = name
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-    bpy.ops.export_scene.fbx(filepath=os.path.join(OUT, name + ".fbx"), use_selection=True, mesh_smooth_type='FACE', axis_forward='-Y', axis_up='Z', add_leaf_bones=False, bake_space_transform=True)
-    print("KIT", name, "tris", sum(len(p.vertices) - 2 for p in o.data.polygons), "dims", [round(d, 1) for d in o.dimensions]); bpy.data.objects.remove(o, do_unlink=True); parts = []
+    # vertex colour (R): deewar neeche se gehri/seelan wali, baaki par halka fark -> Unreal material ise base colour se guna karta hai
+    me = o.data; ca = me.color_attributes.new("Col", 'BYTE_COLOR', 'CORNER'); names = [m.name for m in me.materials]
+    from mathutils import noise, Vector
+    for poly in me.polygons:
+        mn = names[poly.material_index]; earth = mn.startswith(("Wall", "Dado", "Plinth", "Lime"))
+        for li in poly.loop_indices:
+            v = me.vertices[me.loops[li].vertex_index].co; n = noise.noise(Vector((v.x * 0.9, v.y * 0.9, v.z * 0.9))) * 0.5 + 0.5
+            if earth: t = max(0.0, min(1.0, v.z / 1.3)); r = 0.5 + 0.38 * (t * t * (3 - 2 * t)) + 0.12 * n
+            elif mn.startswith("Roof"): r = 0.62 + 0.38 * n
+            else: r = 0.8 + 0.2 * n
+            ca.data[li].color = (r, r, r, 1.0)
+    me.color_attributes.active_color = ca
+    bpy.ops.export_scene.fbx(filepath=os.path.join(OUT, name + ".fbx"), use_selection=True, mesh_smooth_type='FACE', axis_forward='-Y', axis_up='Z', add_leaf_bones=False, bake_space_transform=True, colors_type='SRGB')
+    print("KIT", name, "tris", sum(len(p.vertices) - 2 for p in me.polygons), "dims", [round(d, 1) for d in o.dimensions]); bpy.data.objects.remove(o, do_unlink=True); parts = []
 
+def hcyl(r, length, centre, mat, axis='x', seg=8):
+    """Leta hua belan (balli): centre par, axis ki disha mein."""
+    o = cyl(r, length, (centre[0], centre[1], centre[2] - length / 2), mat, seg)
+    if axis == 'x': o.rotation_euler.y = math.radians(90)
+    else: o.rotation_euler.x = math.radians(90)
+    return o
+def taper_box(w, d, hgt, loc, mat, batter=0.14, uv=2.4):
+    """Neeche se moti, upar patli deewar (mitti ke ghar ki pehchaan)."""
+    x, y, X, Y = w / 2, d / 2, w / 2 + batter, d / 2 + batter
+    v = [(-X, -Y, 0), (X, -Y, 0), (X, Y, 0), (-X, Y, 0), (-x, -y, hgt), (x, -y, hgt), (x, y, hgt), (-x, y, hgt)]
+    o = mesh_obj("t", v, [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], mat, uv); o.location = loc; return o
+def thatch(w, d, base, rise, over, thick=0.42, mat="Roof_Thatch"):
+    """Mota, beech se jhuka hua chhappar, kinare bikhre hue."""
+    import random
+    X, Y = w / 2 + over, d / 2 + over; ez = base - over * rise / (d / 2); nx, ny = 9, 6; V = []; F = []
+    for j in range(2 * ny + 1):
+        ty = j / (2 * ny); y = -Y + 2 * Y * ty; up = 1 - abs(2 * ty - 1)
+        for i in range(nx + 1):
+            tx = i / nx; x = -X + 2 * X * tx
+            z = ez + (base + rise - ez) * up - 0.16 * (1 - (2 * tx - 1) ** 2) * up + random.uniform(-0.035, 0.035)
+            if j in (0, 2 * ny): z -= random.uniform(0.02, 0.2); y += random.uniform(-0.08, 0.08) * (1 if j else -1)
+            if i in (0, nx): x += random.uniform(-0.1, 0.1)
+            V.append((x, y, z))
+    for j in range(2 * ny):
+        for i in range(nx): a = j * (nx + 1) + i; F.append((a, a + 1, a + nx + 2, a + nx + 1))
+    return mesh_obj("thatch", V, F, mat, 2.2, thick)
 def house(name, w, d, floors=1, roof='thatch', veranda=True, dark=False, ruin=False):
-    wall = "Wall_MudDark" if dark else "Wall_Mud"; ph = 0.45; hgt = 2.5 * floors
-    cube(w + 1.2, d + (3.0 if veranda else 1.2), ph, (0, -0.9 if veranda else 0, -0.05), "Plinth", 1.6)                       # mitti ka chabutra
+    wall = "Wall_MudDark" if dark else "Wall_Mud"; ph = 0.4; hgt = 2.15 * floors + (0.15 if floors > 1 else 0)
+    organic(cube(w + 1.6, d + (3.4 if veranda else 1.6), ph, (0, -1.0 if veranda else 0, -0.08), "Plinth", 1.6), 0.14, 1, 0.06)              # lipa hua chabutra (otla)
     if ruin:
-        for (sx, sy, lx, ly, hh) in [(w, 0.45, 0, d / 2, 2.1), (0.45, d, -w / 2, 0, 1.3), (w * 0.45, 0.45, -w * 0.27, -d / 2, 1.8), (0.45, d * 0.5, w / 2, d * 0.25, 2.4)]:
-            cube(sx, sy, hh, (lx, ly, ph), wall, 2.4)
-        cube(1.4, 1.1, 0.5, (w * 0.2, -d * 0.2, ph), "Wall_MudDark", 1.5, 0.4); return finish(name)
-    cube(w, d, hgt, (0, 0, ph), wall, 2.4)
-    cube(w + 0.06, d + 0.06, 0.8, (0, 0, ph), "Dado_Geru", 2.4); cube(w + 0.08, d + 0.08, 0.07, (0, 0, ph + 0.8), "Lime", 1.0)              # geru ki patti + chune ki lakeer
-    rise = d * (0.42 if roof == 'thatch' else 0.3); over = 0.75 if roof == 'thatch' else 0.55; base = ph + hgt
+        for (sx, sy, lx, ly, hh) in [(w, 0.5, 0, d / 2, 2.0), (0.5, d, -w / 2, 0, 1.2), (w * 0.45, 0.5, -w * 0.27, -d / 2, 1.7), (0.5, d * 0.5, w / 2, d * 0.25, 2.3)]:
+            o = taper_box(sx, sy, hh, (lx, ly, ph), wall, 0.1); organic(o, 0.12, 2, 0.22, 0.04)
+        organic(cube(1.6, 1.2, 0.5, (w * 0.2, -d * 0.2, ph), "Wall_MudDark", 1.5, 0.4), 0.2, 2, 0.2); return finish(name)
+    organic(taper_box(w, d, hgt, (0, 0, ph), wall), 0.16, 2, 0.07, 0.02)
+    organic(taper_box(w + 0.07, d + 0.07, 0.75, (0, 0, ph), "Dado_Geru", 0.1), 0.16, 2, 0.07, 0.02)                                         # geru ki patti
+    rise = d * (0.5 if roof == 'thatch' else 0.3); over = 0.95 if roof == 'thatch' else 0.6; base = ph + hgt
     x, y = w / 2, d / 2
-    mesh_obj("gable", [(-x, -y, base), (-x, y, base), (-x, 0, base + rise), (x, -y, base), (x, y, base), (x, 0, base + rise)], [(0, 1, 2), (4, 3, 5)], wall, 2.4)
-    X, Y = x + over, y + over; ez = base - over * rise / y
-    mesh_obj("roof", [(-X, -Y, ez), (X, -Y, ez), (X, 0, base + rise), (-X, 0, base + rise), (-X, Y, ez), (X, Y, ez)], [(0, 1, 2, 3), (3, 2, 5, 4)], "Roof_Thatch" if roof == 'thatch' else "Roof_Tile", 2.2, 0.28 if roof == 'thatch' else 0.1)
-    cube(w + 2 * over, 0.22 if roof == 'thatch' else 0.16, 0.14, (0, 0, base + rise + 0.05), "Roof_Thatch" if roof == 'thatch' else "Roof_Tile", 1.0)
+    organic(mesh_obj("gable", [(-x, -y, base - 0.05), (-x, y, base - 0.05), (-x, 0, base + rise - 0.1), (x, -y, base - 0.05), (x, y, base - 0.05), (x, 0, base + rise - 0.1)], [(0, 1, 2), (4, 3, 5)], wall, 2.4), 0, 2, 0.04)
+    if roof == 'thatch': thatch(w, d, base, rise, over)
+    else:
+        organic(thatch(w, d, base, rise, over, 0.12, "Roof_Tile"), 0, 0, 0.03, 0)
+        cube(w + 2 * over, 0.2, 0.14, (0, 0, base + rise - 0.02), "Roof_Tile", 1.0)
     nr = int(w / 0.9)
     for k in range(nr + 1):
-        for sgn in (-1, 1): cube(0.09, over + 0.3, 0.09, (-x + k * w / nr, sgn * (y + over / 2 - 0.05), base - 0.25), "Wood", 1.0)                   # balli ke sire
+        for sgn in (-1, 1): hcyl(0.05, over + 0.35, (-x + k * w / nr, sgn * (y + over / 2 - 0.1), base - 0.3 - 0.12 * (over / 0.95)), "Wood", 'y', 6)   # balli ke sire
     dx = -w * 0.14
-    for k in range(2): cube(1.6 - k * 0.2, 0.4, 0.22 * (2 - k), (dx, -y - (2.55 if veranda else 0.75) - k * 0.4, -0.05), "Plinth", 1.2)
-    cube(1.25, 0.14, 2.05, (dx, -y - 0.03, ph), "Wood", 1.0); cube(1.0, 0.1, 1.9, (dx, -y - 0.08, ph), "Door", 1.2)
-    cube(1.5, 0.1, 0.12, (dx, -y - 0.05, ph + 2.05), "Lime", 1.0)                                                                                  # darwaze ke upar chune ki patti
+    organic(cube(1.5, 0.45, 0.2, (dx, -y - (2.9 if veranda else 0.95), -0.06), "Plinth", 1.2), 0.08, 1, 0.04)
+    cube(1.05, 0.2, 1.75, (dx, -y - 0.02, ph), "Wood", 1.0); cube(0.82, 0.1, 1.62, (dx, -y - 0.1, ph), "Door", 1.2)                           # chhota darwaza
+    cube(1.25, 0.24, 0.14, (dx, -y - 0.03, ph + 1.75), "Wood", 1.0)
     for fl in range(floors):
-        zz = ph + 1.05 + fl * 2.5
+        zz = ph + 1.05 + fl * 2.2
         for wx in ([w * 0.28] if fl == 0 else [-w * 0.25, w * 0.25]):
-            cube(0.8, 0.14, 0.8, (wx, -y - 0.03, zz), "Wood", 1.0); cube(0.62, 0.1, 0.62, (wx, -y - 0.07, zz + 0.09), "Door", 0.9)
-            for b in range(3): cyl(0.012, 0.62, (wx - 0.16 + b * 0.16, -y - 0.13, zz + 0.09), "Iron", 6)
-        cube(0.1, 0.7, 0.7, (x + 0.03, 0, zz), "Door", 0.9)
-    cube(0.5, 0.3, 0.35, (w * 0.34, -y - 0.2, ph), "Wall_MudDark", 1.0)                                                                             # taak / chhota chabutra
+            cube(0.6, 0.2, 0.6, (wx, -y - 0.02, zz), "Wood", 1.0); cube(0.44, 0.1, 0.44, (wx, -y - 0.1, zz + 0.08), "Door", 0.9)
+        organic(cube(0.4, 0.14, 0.35, (-w * 0.38, -y - 0.03, zz + 0.2), "Wall_MudDark", 0.8), 0.05, 1, 0.02)                                   # diye ka taak
     if veranda:
-        vz = ph + 2.1; x2, y0, y1 = x + 0.4, -y, -y - 2.3
-        mesh_obj("ver", [(-x2, y0, vz + 0.45), (x2, y0, vz + 0.45), (x2, y1, vz - 0.3), (-x2, y1, vz - 0.3)], [(0, 3, 2, 1)], "Roof_Thatch" if roof == 'thatch' else "Roof_Tile", 2.2, 0.2 if roof == 'thatch' else 0.08)
-        for px in (-x + 0.1, 0.7, x - 0.1): cyl(0.075, 2.0, (px, -y - 2.0, ph), "Wood", 8)
-        cube(w + 0.6, 0.12, 0.13, (0, -y - 2.0, ph + 1.98), "Wood", 1.0)
-        cube(w * 0.5, 0.35, 0.5, (w * 0.22, -y - 2.1, ph), wall, 1.6)                                                                               # baramde ki neechi mitti ki deewar
+        vz = ph + 1.85; x2, y0, y1 = x + 0.5, -y - 0.1, -y - 2.6
+        import random
+        o = mesh_obj("ver", [(-x2, y0, vz + 0.5), (x2, y0, vz + 0.5), (x2, y1, vz - 0.3), (-x2, y1, vz - 0.3)], [(0, 3, 2, 1)], "Roof_Thatch" if roof == 'thatch' else "Roof_Tile", 2.2, 0.3 if roof == 'thatch' else 0.1)
+        organic(o, 0, 2, 0.1 if roof == 'thatch' else 0.03, 0.03)
+        for px in (-x + 0.15, 0.75, x - 0.15): p = cyl(0.08, 1.85, (px + random.uniform(-0.05, 0.05), -y - 2.25, ph), "Wood", 8, 1.0, 0.065); p.rotation_euler.y = random.uniform(-0.04, 0.04)
+        hcyl(0.06, w + 0.8, (0, -y - 2.25, ph + 1.86), "Wood")
+        organic(cube(w * 0.5, 0.4, 0.45, (w * 0.22, -y - 2.35, ph), wall, 1.6), 0.12, 2, 0.06)                                                # baithne ki mitti ki pattiya
     finish(name)
 
 house("SM_Mud_House_A", 6.0, 5.0, 1, 'thatch', True)
 house("SM_Mud_House_B", 6.5, 5.0, 1, 'tile', True, dark=True)
 house("SM_Mud_House_C", 5.0, 4.2, 1, 'thatch', False, dark=True)
-house("SM_Mud_House_D", 9.0, 6.0, 1, 'tile', True)
-house("SM_Mud_House_E", 8.0, 6.5, 2, 'tile', True)
+house("SM_Mud_House_D", 9.0, 5.5, 1, 'tile', True)
+house("SM_Mud_House_E", 8.0, 6.0, 2, 'tile', True)
 house("SM_Mud_House_F", 7.0, 4.5, 1, 'thatch', True, dark=True)
 house("SM_Mud_Ruin", 7.0, 5.5, ruin=True)
-# --- gol jhopdi (round hut)
-cyl(2.6, 2.3, (0, 0, 0.3), "Wall_Mud", 20, 2.4); cyl(2.64, 0.75, (0, 0, 0.3), "Dado_Geru", 20, 2.4); cyl(3.0, 0.35, (0, 0, -0.05), "Plinth", 20, 1.6)
-cyl(3.5, 2.6, (0, 0, 2.5), "Roof_Thatch", 20, 2.2, r2=0.15); cube(1.0, 0.2, 1.8, (0, -2.6, 0.3), "Door", 1.2); cube(1.25, 0.16, 1.95, (0, -2.52, 0.3), "Wood", 1.0)
+# --- gol jhopdi
+organic(cyl(2.5, 2.0, (0, 0, 0.3), "Wall_Mud", 24, 2.4, 2.38), 0, 2, 0.07, 0.02); organic(cyl(2.56, 0.7, (0, 0, 0.3), "Dado_Geru", 24, 2.4, 2.52), 0, 2, 0.07, 0.02)
+organic(cyl(3.1, 0.38, (0, 0, -0.08), "Plinth", 24, 1.6), 0, 2, 0.08)
+organic(cyl(3.7, 2.9, (0, 0, 2.15), "Roof_Thatch", 24, 2.2, r2=0.12), 0, 2, 0.12, 0.04); cyl(0.5, 0.35, (0, 0, 4.95), "Roof_Thatch", 10)
+cube(0.82, 0.2, 1.6, (0, -2.5, 0.3), "Door", 1.2); cube(1.05, 0.22, 1.72, (0, -2.42, 0.3), "Wood", 1.0)
 finish("SM_Mud_Hut_Round")
 # --- kuan
 bpy.ops.mesh.primitive_cylinder_add(radius=1.25, depth=0.9, vertices=20, end_fill_type='NOTHING', location=(0, 0, 0.45)); o = bpy.context.active_object
-s = o.modifiers.new('s', 'SOLIDIFY'); s.thickness = 0.3; o.data.materials.append(M("Stone")); box_uv(o, 1.5); parts.append(o)
-cube(4.2, 4.2, 0.25, (0, 0, -0.1), "Plinth", 1.6); cyl(0.09, 2.4, (-1.45, 0, 0), "Wood", 8); cyl(0.09, 2.4, (1.45, 0, 0), "Wood", 8); cube(3.2, 0.13, 0.13, (0, 0, 2.35), "Wood", 1.0)
-cyl(0.16, 0.3, (0.2, 0, 1.75), "Iron", 10); cube(0.02, 0.02, 0.6, (0.2, 0, 2.0), "Rope", 0.3); cyl(1.2, 0.05, (0, 0, 0.1), "Door", 16)
+s = o.modifiers.new('s', 'SOLIDIFY'); s.thickness = 0.3; o.data.materials.append(M("Stone")); box_uv(o, 1.5); parts.append(o); organic(o, 0, 1, 0.05)
+organic(cyl(2.6, 0.3, (0, 0, -0.1), "Plinth", 20, 1.6), 0, 2, 0.06); cyl(0.09, 2.4, (-1.45, 0, 0), "Wood", 8); cyl(0.09, 2.4, (1.45, 0, 0), "Wood", 8)
+hcyl(0.07, 3.2, (0, 0, 2.35), "Wood"); cyl(0.16, 0.3, (0.2, 0, 1.7), "Iron", 10); cube(0.02, 0.02, 0.6, (0.2, 0, 2.0), "Rope", 0.3); cyl(1.2, 0.05, (0, 0, 0.1), "Door", 16)
 finish("SM_Mud_Well")
 # --- charpai
 for (lx, ly) in ((-0.95, -0.45), (0.95, -0.45), (0.95, 0.45), (-0.95, 0.45)): cyl(0.035, 0.45, (lx, ly, 0), "Wood", 6)
 for (sx, sy, lx, ly) in ((1.95, 0.06, 0, -0.45), (1.95, 0.06, 0, 0.45), (0.06, 0.95, -0.95, 0), (0.06, 0.95, 0.95, 0)): cube(sx, sy, 0.06, (lx, ly, 0.42), "Wood", 1.0)
-cube(1.85, 0.85, 0.02, (0, 0, 0.44), "Rope", 0.3); finish("SM_Mud_Charpai")
+organic(cube(1.85, 0.85, 0.02, (0, 0, 0.44), "Rope", 0.3), 0, 3, 0.03, 0); finish("SM_Mud_Charpai")
 # --- matke
 for (x, y, r) in [(0, 0, 0.26), (0.55, 0.15, 0.22), (0.2, 0.55, 0.19)]:
     sphere(r, (x, y, r * 0.85), "Clay", 0.9); cyl(r * 0.45, r * 0.3, (x, y, r * 1.55), "Clay", 12)
 finish("SM_Mud_Matke")
+# --- anaaj ki kothi (mitti ka bada bhandaar)
+organic(cyl(0.75, 1.5, (0, 0, 0.15), "Wall_MudDark", 16, 1.5, 0.6), 0, 2, 0.05, 0.02); organic(cyl(0.9, 0.2, (0, 0, 0), "Plinth", 16, 1.2), 0, 1, 0.04); cyl(0.7, 0.45, (0, 0, 1.65), "Roof_Thatch", 16, 1.2, 0.08); finish("SM_Mud_Kothi")
 # --- bhoose ka dher
-cyl(1.7, 1.2, (0, 0, 0), "Straw", 16, 1.5, r2=1.5); cyl(1.5, 1.7, (0, 0, 1.2), "Straw", 16, 1.5, r2=0.12); finish("SM_Mud_Haystack")
+organic(cyl(1.7, 1.2, (0, 0, 0), "Straw", 16, 1.5, r2=1.5), 0, 2, 0.12, 0.04); organic(cyl(1.5, 1.7, (0, 0, 1.2), "Straw", 16, 1.5, r2=0.12), 0, 2, 0.12, 0.04); finish("SM_Mud_Haystack")
 # --- tulsi chaura
-cube(0.75, 0.75, 0.9, (0, 0, 0), "Dado_Geru", 1.0); cube(0.9, 0.9, 0.12, (0, 0, 0.9), "Lime", 1.0); cube(0.95, 0.95, 0.15, (0, 0, -0.03), "Plinth", 1.0); finish("SM_Mud_Tulsi")
-# --- mitti ki deewar (6 m) upar chhappar ki topi ke saath
-cube(6.0, 0.45, 1.5, (0, 0, -0.1), "Wall_Mud", 2.4); cube(6.1, 0.7, 0.16, (0, 0, 1.4), "Roof_Thatch", 1.5); finish("SM_Mud_Wall_6m")
-# --- pashu-shala (khambe + chhappar)
-for (px, py) in ((-2.2, -1.6), (2.2, -1.6), (-2.2, 1.6), (2.2, 1.6)): cyl(0.08, 2.2 if py < 0 else 2.7, (px, py, 0), "Wood", 8)
-mesh_obj("shed", [(-2.8, -2.2, 2.05), (2.8, -2.2, 2.05), (2.8, 2.2, 2.85), (-2.8, 2.2, 2.85)], [(0, 1, 2, 3)], "Roof_Thatch", 2.2, 0.22)
-cube(1.6, 0.5, 0.45, (0, 1.2, 0), "Wall_MudDark", 1.2); finish("SM_Mud_Shed")
+organic(cube(0.75, 0.75, 0.9, (0, 0, 0), "Dado_Geru", 1.0), 0.06, 1, 0.03); organic(cube(0.9, 0.9, 0.12, (0, 0, 0.9), "Lime", 1.0), 0.03, 1, 0.02); organic(cube(1.0, 1.0, 0.15, (0, 0, -0.03), "Plinth", 1.0), 0.05, 1, 0.03); finish("SM_Mud_Tulsi")
+# --- mitti ki boundary-deewar (6 m): upar se lehradar, gol kinare
+organic(taper_box(6.2, 0.4, 1.35, (0, 0, -0.12), "Wall_Mud", 0.12), 0.14, 2, 0.16, 0.03); finish("SM_Mud_Wall_6m")
+# --- aangan ka phaatak: do mote mitti ke khambe + lakdi ka adda
+for sx in (-1.0, 1.0): organic(taper_box(0.6, 0.6, 1.75, (sx, 0, -0.1), "Wall_MudDark", 0.1), 0.12, 2, 0.08); organic(cube(0.8, 0.8, 0.16, (sx, 0, 1.62), "Wall_Mud", 1.0), 0.06, 1, 0.04)
+hcyl(0.05, 2.0, (0, 0, 1.0), "Wood"); finish("SM_Mud_Gate")
+# --- ped ke neeche gol chabutra
+organic(cyl(3.2, 0.6, (0, 0, -0.1), "Plinth", 24, 1.6, 3.05), 0, 2, 0.07, 0.02); organic(cyl(3.25, 0.12, (0, 0, 0.46), "Lime", 24, 1.2), 0, 1, 0.03); finish("SM_Mud_Chabutra")
+# --- pashu-shala
+import random
+for (px, py) in ((-2.2, -1.6), (2.2, -1.6), (-2.2, 1.6), (2.2, 1.6)): cyl(0.08, 2.0 if py < 0 else 2.6, (px + random.uniform(-0.1, 0.1), py, 0), "Wood", 8).rotation_euler.x = random.uniform(-0.05, 0.05)
+organic(mesh_obj("shed", [(-2.9, -2.3, 1.9), (2.9, -2.3, 1.9), (2.9, 2.3, 2.8), (-2.9, 2.3, 2.8)], [(0, 1, 2, 3)], "Roof_Thatch", 2.2, 0.3), 0, 3, 0.12, 0.04)
+organic(cube(1.6, 0.5, 0.45, (0, 1.2, 0), "Wall_MudDark", 1.2), 0.1, 2, 0.06); finish("SM_Mud_Shed")
