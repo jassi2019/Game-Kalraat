@@ -314,7 +314,7 @@ int32 USBSliceLandscapeCommandlet::Main(const FString& Params)
         Water->GetStaticMeshComponent()->SetStaticMesh(Plane);
         Water->GetStaticMeshComponent()->SetMaterial(0, WaterMat);
         Water->GetStaticMeshComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-        Water->SetActorScale3D(FVector(1100.0, 1100.0, 1.0));   // engine plane is 1 m
+        Water->SetActorScale3D(FVector(60000.0, 60000.0, 1.0));   // engine plane is 1 m -> 60 km ka samundar
         Water->SetActorLabel(TEXT("Water_Kaali_Nadi"));
     }
 
@@ -359,16 +359,21 @@ int32 USBSliceLandscapeCommandlet::Main(const FString& Params)
 
     // ---- 7. PlayerStart at Purana Gaon (x=-200 m, y=0) -------------------
     {
-        const int32 Px = 504 - 200, Py = 504;
+        int32 StartX = -200, StartY = 0;   // metres; -StartX= -StartY= se badla ja sakta hai
+        FParse::Value(*Params, TEXT("StartX="), StartX); FParse::Value(*Params, TEXT("StartY="), StartY);
+        const int32 Px = 504 + StartX, Py = 504 + StartY;
         const float HeightM = (float(((const uint16*)HeightBytes.GetData())[Py * SliceSize + Px]) - 32768.0f) / 128.0f;
-        APlayerStart* PS = World->SpawnActor<APlayerStart>(FVector(-20000.0, 0.0, HeightM * 100.0 + 150.0), FRotator(0, 0, 0), SP);
+        APlayerStart* PS = World->SpawnActor<APlayerStart>(FVector(StartX * 100.0, StartY * 100.0, HeightM * 100.0 + 150.0), FRotator(0, 0, 0), SP);
         if (PS) { PS->SetActorLabel(TEXT("PlayerStart_PuranaGaon")); }
         UE_LOG(LogTemp, Log, TEXT("  PlayerStart ground height: %.1f m"), HeightM);
     }
 
     // ---- 8. Save ---------------------------------------------------------
     UE_LOG(LogTemp, Log, TEXT("Saving..."));
-    const bool bMapSaved = UEditorLoadingAndSavingUtils::SaveMap(World, TEXT("/Game/Maps/Slice_1km/L_Slice_1km"));
+    // -Map=/Game/Maps/Island_1km/L_Island_1km  se doosra map naam diya ja sakta hai
+    FString MapPath = TEXT("/Game/Maps/Slice_1km/L_Slice_1km");
+    FParse::Value(*Params, TEXT("Map="), MapPath);
+    const bool bMapSaved = UEditorLoadingAndSavingUtils::SaveMap(World, MapPath);
     const bool bAssetsSaved = UEditorLoadingAndSavingUtils::SaveDirtyPackages(true, true);
 
     UE_LOG(LogTemp, Log, TEXT("=== SBSliceLandscape DONE  map=%s assets=%s  components=%d ==="),

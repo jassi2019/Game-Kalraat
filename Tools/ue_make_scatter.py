@@ -4,7 +4,7 @@ Run: python Tools/ue_make_scatter.py   phir editor mein Tools/ue_apply_scatter.p
 import os, json, numpy as np
 from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = os.path.join(ROOT, "Assets", "Map", "Slice_1km")
+SRC = os.path.join(ROOT, "Assets", "Map", os.environ.get("KR_MAP", "Island_1km"))
 N = 1009; H = 504
 h = np.load(os.path.join(SRC, "height_m.npy")).astype(np.float32)
 W = {n: np.asarray(Image.open(os.path.join(SRC, "Layers", f"Slice_1km_{n}.png")).convert("L")).astype(np.float32) / 255 for n in
@@ -31,7 +31,9 @@ dry = (h > -3.3).astype(np.float32)                       # paani ke upar
 open_ = np.clip(1 - 2.5 * (W["Dirt"] + W["Mud"]), 0, 1)   # raste / khet / gaon ka aangan khali
 ys, xs = np.mgrid[0:N, 0:N]
 def away(cx, cy, r): return np.clip((np.hypot(xs - (cx + H), ys - (cy + H)) - r) / 15, 0, 1)
-clear = away(-200, 0, 58) * away(300, -250, 28) * away(250, 200, 30)   # gaon, mandir, ghat ke beech jagah
+_poi = {k: (v[0] / 100, v[1] / 100) for k, v in json.load(open(os.path.join(SRC, "Slice_1km_Layout.json")))["poi_cm"].items()}
+clear = away(*_poi["PuranaGaon"], 62) * away(*_poi["MandirHill"], 28) * away(*_poi["EscapeGhat"], 30)   # gaon, mandir, ghat ke beech jagah
+if "Jharna" in _poi: clear = clear * away(*_poi["Jharna"], 36)
 
 SPECS = [  # name, meshes, density map, scale range, sink cm, cull (cm), collide
     ("rocks_big", [mp("rock_moss_set_01", f"rock_moss_set_01_rock0{i}") for i in range(1, 7)],

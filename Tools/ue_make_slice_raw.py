@@ -4,7 +4,7 @@ Run: python Tools/ue_make_slice_raw.py     -> Saved/SliceRaw/*.r16, *.r8
 import os, numpy as np
 from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = os.path.join(ROOT, "Assets", "Map", "Slice_1km")
+SRC = os.path.join(ROOT, "Assets", "Map", os.environ.get("KR_MAP", "Island_1km"))
 OUT = os.path.join(ROOT, "Saved", "SliceRaw"); os.makedirs(OUT, exist_ok=True)
 h = np.asarray(Image.open(os.path.join(SRC, "Slice_1km_Height_1009.png"))).astype("<u2")
 assert h.shape == (1009, 1009), h.shape

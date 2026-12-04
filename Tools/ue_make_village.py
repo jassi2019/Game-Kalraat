@@ -3,7 +3,7 @@ Run: python Tools/ue_make_village.py   phir editor mein Tools/ue_apply_village.p
 """
 import os, json, math, numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = os.path.join(ROOT, "Assets", "Map", "Slice_1km")
+SRC = os.path.join(ROOT, "Assets", "Map", os.environ.get("KR_MAP", "Island_1km"))
 h = np.load(os.path.join(SRC, "height_m.npy")).astype(np.float32)
 L = json.load(open(os.path.join(SRC, "Slice_1km_Layout.json")))
 rng = np.random.default_rng(11)
@@ -15,7 +15,8 @@ items = []
 def add(asset, x, y, yaw, scale=1.0, dz=0.0, label=""): items.append({"asset": asset, "x": round(x * 100), "y": round(y * 100), "z": round((z(x, y) + dz) * 100), "yaw": round(yaw, 1), "scale": scale, "label": label})
 
 # --- Purana Gaon: ghar ek-doosre se door, raste se hat kar, chehra gaon ke beech ki taraf ---
-cx, cy = -200, 0; placed = []
+PO = {k: (v[0] / 100, v[1] / 100) for k, v in L["poi_cm"].items()}
+cx, cy = PO["PuranaGaon"]; placed = []
 for _ in range(4000):
     if len(placed) >= 22: break
     r = rng.uniform(14, 52); t = rng.uniform(0, 2 * math.pi); x, y = cx + r * math.cos(t), cy + r * math.sin(t)
@@ -39,12 +40,12 @@ for i in range(14):
 # bail-gaadi raste par, gaon ke bahar
 bx, by = main[8]; d = main[9] - main[8]
 out = {"village": items, "cart": {"x": round(bx * 100), "y": round(by * 100), "z": round(z(bx, by) * 100), "yaw": round(math.degrees(math.atan2(d[1], d[0])), 1)},
-       "mandir": {"x": 30000, "y": -25000, "z": round(z(300, -250) * 100)}, "ghat": {"x": 25000, "y": 20000, "z": round(z(250, 200) * 100)}}
+       "mandir": {"x": round(PO["MandirHill"][0] * 100), "y": round(PO["MandirHill"][1] * 100), "z": round(z(*PO["MandirHill"]) * 100)}, "ghat": {"x": round(PO["EscapeGhat"][0] * 100), "y": round(PO["EscapeGhat"][1] * 100), "z": round(z(*PO["EscapeGhat"]) * 100)}}
 # ghat ke paas paani ki sabse nazdeeki jagah (naav ke liye)
 best = None
 for a in np.linspace(0, 2 * math.pi, 72):
     for r in range(5, 90, 3):
-        x, y = 250 + r * math.cos(a), 200 + r * math.sin(a)
+        x, y = PO["EscapeGhat"][0] + r * math.cos(a), PO["EscapeGhat"][1] + r * math.sin(a)
         if abs(x) < 500 and abs(y) < 500 and z(x, y) < -4.6:
             if best is None or r < best[2]: best = (x, y, r, a)
             break

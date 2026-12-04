@@ -2,7 +2,7 @@
 import json, os
 les = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
 eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
-if not any(a.get_actor_label() == "Landscape_Slice1km" for a in eas.get_all_level_actors()): print("load", les.load_level("/Game/Maps/Slice_1km/L_Slice_1km"))
+if not any(a.get_actor_label() == "Landscape_Slice1km" for a in eas.get_all_level_actors()): print("load", les.load_level("/Game/Maps/Island_1km/L_Island_1km"))
 for a in eas.get_all_level_actors():
     if a.get_actor_label().startswith("KRV_"): eas.destroy_actor(a)
 D = json.load(open(os.path.join(unreal.Paths.project_saved_dir(), "village.json")))
@@ -21,10 +21,7 @@ for it in D["village"]:
     if not obj: print("MISSING", it["asset"]); continue
     place(obj, it["x"], it["y"], it["z"], it["yaw"], it["scale"], it["label"], "Village"); n += 1
 print("village actors", n)
-c = D["cart"]
-for i, obj in enumerate(find("/Game/Fab/Farmer_Riding_Bullock_Cart", "SkeletalMesh") + find("/Game/Fab/Farmer_Riding_Bullock_Cart", "StaticMesh")):
-    a = place(obj, c["x"], c["y"], c["z"], c["yaw"], 1.0, "Cart_%d" % i, "Village")
-    o, e = a.get_actor_bounds(False); print("  cart part", obj.get_name(), [round(v) for v in (e.x * 2, e.y * 2, e.z * 2)], "bottom", round(o.z - e.z - c["z"]))
+# bail-gaadi ka model tedha hai (hisse apni jagah se door khisak jate hain), isliye abhi nahi rakh rahe
 m = D["mandir"]; sh = find("/Game/Fab", "StaticMesh", "bholenath")
 if sh:
     a = place(sh[0], m["x"], m["y"], m["z"] - 15, 200, 0.035, "ShivMurti", "Mandir", True); o, e = a.get_actor_bounds(False); print("shiv size", [round(v) for v in (e.x * 2, e.y * 2, e.z * 2)])
