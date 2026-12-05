@@ -3,10 +3,10 @@ import os, json, math, numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "Assets", "Map", os.environ.get("KR_MAP", "Island_1km"))
 OUT = os.path.join(ROOT, "Saved", "Water"); os.makedirs(OUT, exist_ok=True)
-h = np.load(os.path.join(SRC, "height_m.npy")); L = json.load(open(os.path.join(SRC, "Slice_1km_Layout.json")))
+h = np.load(os.path.join(SRC, "height_m.npy")); HH = h.shape[0] // 2; L = json.load(open(os.path.join(SRC, "Slice_1km_Layout.json")))
 def hz(x, y):
-    x = min(max(x, -503.0), 503.0); y = min(max(y, -503.0), 503.0); x0, y0 = int(math.floor(x)), int(math.floor(y)); fx, fy = x - x0, y - y0
-    g = lambda a, b: float(h[min(b + 504, 1008), min(a + 504, 1008)])
+    x = min(max(x, -(HH - 1.0)), HH - 1.0); y = min(max(y, -(HH - 1.0)), HH - 1.0); x0, y0 = int(math.floor(x)), int(math.floor(y)); fx, fy = x - x0, y - y0
+    g = lambda a, b: float(h[min(b + HH, 2 * HH), min(a + HH, 2 * HH)])
     return g(x0, y0) * (1 - fx) * (1 - fy) + g(x0 + 1, y0) * fx * (1 - fy) + g(x0, y0 + 1) * (1 - fx) * fy + g(x0 + 1, y0 + 1) * fx * fy
 def write(name, V, UV, F):
     with open(os.path.join(OUT, name + ".obj"), "w") as f:

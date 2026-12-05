@@ -29,3 +29,6 @@ Content/*
 
 # Fab/launcher ki khali marker file
 $movedMarker
+
+# Fab ke sound pack se bani awaazein (pack ka licence, repo mein nahi)
+Content/Environment/Audio/P_*

@@ -3,16 +3,19 @@ import os, json, numpy as np
 from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "Assets", "Map", os.environ.get("KR_MAP", "Island_1km"))
-h = np.load(os.path.join(SRC, "height_m.npy")); L = json.load(open(os.path.join(SRC, "Slice_1km_Layout.json")))
+h = np.load(os.path.join(SRC, "height_m.npy")); HH = h.shape[0] // 2; L = json.load(open(os.path.join(SRC, "Slice_1km_Layout.json")))
 W = {n: np.asarray(Image.open(os.path.join(SRC, "Layers", f"Slice_1km_{n}.png")).convert("L")).astype(np.float32) / 255 for n in ["Grass", "Forest", "Swamp", "Riverbank", "Dirt", "Mud", "Rock"]}
 gy, gx = np.gradient(h); slope = np.hypot(gx, gy); rng = np.random.default_rng(5)
 PO = {k: (v[0] / 100, v[1] / 100) for k, v in L["poi_cm"].items()}
-ys, xs = np.mgrid[-504:505, -504:505]
+ys, xs = np.mgrid[-HH:HH + 1, -HH:HH + 1]
 far = lambda k, r: np.hypot(xs - PO[k][0], ys - PO[k][1]) > r
 flat = (slope < 0.25) & (h > -3.0)
 HAB = {"forest": (W["Forest"] > 0.45) & flat & far("PuranaGaon", 110), "grass": (W["Grass"] > 0.45) & flat & far("PuranaGaon", 100) & (h < 25),
-       "shore": (h > -4.25) & (h < -3.55) & (W["Swamp"] + W["Riverbank"] > 0.3) & (np.hypot(xs - 250, ys - 235) < 150), "swamp": (W["Swamp"] > 0.4) & (h > -4.3),
-       "village": (np.hypot(xs - PO["PuranaGaon"][0], ys - PO["PuranaGaon"][1]) < 70) & flat}
+       "shore": (h > -4.25) & (h < -3.55) & (W["Swamp"] + W["Riverbank"] > 0.3) & (np.hypot(xs - L["swamps_cm"][0][0] / 100, ys - L["swamps_cm"][0][1] / 100) < 220), "swamp": (W["Swamp"] > 0.4) & (h > -4.3),
+       "village": (np.hypot(xs - PO["PuranaGaon"][0], ys - PO["PuranaGaon"][1]) < 70) & flat,
+       "daldal_kinara": (W["Swamp"] > 0.15) & (W["Swamp"] < 0.6) & (h > -3.7) & (slope < 0.3),
+       "mandir": (np.hypot(xs - PO["MandirHill"][0], ys - PO["MandirHill"][1]) < 40) & (np.hypot(xs - PO["MandirHill"][0], ys - PO["MandirHill"][1]) > 9) & flat,
+       "khet": (W["Mud"] > 0.5) & (np.hypot(xs - PO["PuranaGaon"][0], ys - PO["PuranaGaon"][1]) < 330) & (h > 0)}
 A, F = "/Game/AnimalVarietyPack/", "/Game/AfricanAnimalsPack/"
 SPEC = [  # name, mesh, idle anim, habitat, count, min distance between, scale
  ("Hiran_Maada", A + "DeerStagAndDoe/Meshes/SK_DeerDoe", "ANIM_DeerDoe_IdleBreathe", "forest", 14, 25, 1.0), ("Hiran_Nar", A + "DeerStagAndDoe/Meshes/SK_DeerStag", "ANIM_DeerStag_IdleBreathe", "forest", 6, 60, 1.0),
@@ -21,16 +24,17 @@ SPEC = [  # name, mesh, idle anim, habitat, count, min distance between, scale
  ("Magarmach", F + "Crocodile/Meshes/SK_Crocodile", "ANIM_Crocodile_Idle", "shore", 6, 18, 0.8), ("DariyaiGhoda", F + "Hippopotamus/Meshes/SK_Hippopotamus", "ANIM_Hippopotamus_IdleBreathe", "swamp", 3, 25, 1.0),
  ("Haathi", F + "Elephant/Meshes/SK_Elephant", "ANIM_Elephant_IdleBreathe", "grass", 3, 60, 1.0), ("Zebra", F + "Zebra/Meshes/SK_Zebra", "ANIM_Zebra_IdleBreathe", "grass", 6, 20, 1.0),
  ("Gainda", F + "Rhinoceros/Meshes/SK_Rhinoceros", "ANIM_Rhinoceros_IdleBreathe", "grass", 2, 80, 1.0), ("Sher", F + "LionAndLioness/Meshes/SK_Lion_LOD0", "ANIM_Lion_IdleBreathe", "grass", 2, 90, 1.0),
- ("Sherni", F + "LionAndLioness/Meshes/SK_Lioness_LOD0", "ANIM_Lion_IdleBreathe", "grass", 3, 40, 1.0)]
+ ("Sherni", F + "LionAndLioness/Meshes/SK_Lioness_LOD0", "ANIM_Lion_IdleBreathe", "grass", 3, 40, 1.0),
+ ("Lakadbaggha", "Hyenas_A3_AllMotion", "Hyenas_A3_AllMotionHyenas_A15_Idle", "daldal_kinara", 9, 30, 0.6), ("Bandar", "Monkey_B1", "Monkey_B1_Anim", "mandir", 8, 7, 1.0), ("Bhains", "Buffalo_A11", "Buffalo_A1_Anim", "khet", 6, 14, 0.85)]
 out = []; taken = []
 for name, mesh, anim, hab, count, mind, sc in SPEC:
     iy, ix = np.nonzero(HAB[hab]); got = []
     if len(ix) == 0: print("NO HABITAT", name, hab); continue
     for k in rng.permutation(len(ix))[:6000]:
-        x, y = int(ix[k]) - 504, int(iy[k]) - 504
+        x, y = int(ix[k]) - HH, int(iy[k]) - HH
         if all(np.hypot(x - a, y - b) > mind for a, b in got) and all(np.hypot(x - a, y - b) > 6 for a, b in taken):
             got.append((x, y)); taken.append((x, y))
-            out.append({"label": f"{name}_{len(got):02d}", "mesh": mesh, "anim": anim, "x": x * 100, "y": y * 100, "z": round(float(h[y + 504, x + 504]) * 100), "yaw": round(float(rng.uniform(0, 360)), 1), "scale": sc})
+            out.append({"label": f"{name}_{len(got):02d}", "mesh": mesh, "anim": anim, "x": x * 100, "y": y * 100, "z": round(float(h[y + HH, x + HH]) * 100), "yaw": round(float(rng.uniform(0, 360)), 1), "scale": sc})
             if len(got) >= count: break
     print(f"{name:14s} {len(got)}/{count}  ({hab}, {len(ix)} m2)")
 json.dump(out, open(os.path.join(ROOT, "Saved", "animals.json"), "w")); print("total", len(out))

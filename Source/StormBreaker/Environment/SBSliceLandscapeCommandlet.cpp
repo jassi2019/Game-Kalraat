@@ -51,7 +51,7 @@ USBSliceLandscapeCommandlet::USBSliceLandscapeCommandlet()
 
 namespace
 {
-    const int32 SliceSize = 1009;              // vertices per side, 1 px = 1 m
+    int32 SliceSize = 1009;                    // vertices per side, 1 px = 1 m (Height.r16 ke size se tay hota hai)
     const FString SliceDir = TEXT("/Game/Environment/Slice1km");
 
     struct FSliceLayer
@@ -221,7 +221,8 @@ int32 USBSliceLandscapeCommandlet::Main(const FString& Params)
 
     // ---- 1. Height data --------------------------------------------------
     TArray<uint8> HeightBytes;
-    if (!FFileHelper::LoadFileToArray(HeightBytes, *(RawDir / TEXT("Height.r16"))) || HeightBytes.Num() != SliceSize * SliceSize * 2)
+    if (FFileHelper::LoadFileToArray(HeightBytes, *(RawDir / TEXT("Height.r16")))) { SliceSize = FMath::RoundToInt32(FMath::Sqrt(HeightBytes.Num() / 2.0)); }
+    if (HeightBytes.Num() != SliceSize * SliceSize * 2 || (SliceSize - 1) % 126 != 0)
     {
         UE_LOG(LogTemp, Error, TEXT("Height.r16 missing or wrong size. Run: python Tools/ue_make_slice_raw.py"));
         return 1;
@@ -283,7 +284,7 @@ int32 USBSliceLandscapeCommandlet::Main(const FString& Params)
     TMap<FGuid, TArray<FLandscapeImportLayerInfo>> WeightsPerLayer;
     WeightsPerLayer.Add(FGuid(), MoveTemp(ImportLayers));
 
-    // 1009 verts = 8x8 components, each 2x2 sections of 63 quads
+    // (N-1)/126 components per side, each 2x2 sections of 63 quads  (1009 -> 8x8, 1513 -> 12x12)
     Landscape->Import(FGuid::NewGuid(), 0, 0, SliceSize - 1, SliceSize - 1, 2, 63,
         HeightPerLayer, nullptr, WeightsPerLayer, ELandscapeImportAlphamapType::Additive,
         TArrayView<const FLandscapeLayer>());
@@ -361,7 +362,7 @@ int32 USBSliceLandscapeCommandlet::Main(const FString& Params)
     {
         int32 StartX = -200, StartY = 0;   // metres; -StartX= -StartY= se badla ja sakta hai
         FParse::Value(*Params, TEXT("StartX="), StartX); FParse::Value(*Params, TEXT("StartY="), StartY);
-        const int32 Px = 504 + StartX, Py = 504 + StartY;
+        const int32 Px = SliceSize / 2 + StartX, Py = SliceSize / 2 + StartY;
         const float HeightM = (float(((const uint16*)HeightBytes.GetData())[Py * SliceSize + Px]) - 32768.0f) / 128.0f;
         APlayerStart* PS = World->SpawnActor<APlayerStart>(FVector(StartX * 100.0, StartY * 100.0, HeightM * 100.0 + 150.0), FRotator(0, 0, 0), SP);
         if (PS) { PS->SetActorLabel(TEXT("PlayerStart_PuranaGaon")); }

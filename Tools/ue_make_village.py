@@ -4,10 +4,10 @@ Run: python Tools/ue_make_village.py   phir editor mein Tools/ue_apply_village.p
 import os, json, math, numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "Assets", "Map", os.environ.get("KR_MAP", "Island_1km"))
-h = np.load(os.path.join(SRC, "height_m.npy")).astype(np.float32)
+h = np.load(os.path.join(SRC, "height_m.npy")).astype(np.float32); HH = h.shape[0] // 2
 L = json.load(open(os.path.join(SRC, "Slice_1km_Layout.json")))
 rng = np.random.default_rng(11)
-def z(x, y): return float(h[int(round(y)) + 504, int(round(x)) + 504])
+def z(x, y): return float(h[int(round(y)) + HH, int(round(x)) + HH])
 roads = [np.array(v, float) / 100 for v in L["roads_cm"].values()]
 def road_dist(x, y): return min(float(np.min(np.hypot(r[:, 0] - x, r[:, 1] - y))) for r in roads)
 K = "/Game/African_slums_of_Kibera/Mesh/"
@@ -67,7 +67,7 @@ best = None
 for a in np.linspace(0, 2 * math.pi, 72):
     for r in range(5, 90, 3):
         x, y = PO["EscapeGhat"][0] + r * math.cos(a), PO["EscapeGhat"][1] + r * math.sin(a)
-        if abs(x) < 500 and abs(y) < 500 and z(x, y) < -4.6:
+        if abs(x) < HH - 4 and abs(y) < HH - 4 and z(x, y) < -4.6:
             if best is None or r < best[2]: best = (x, y, r, a)
             break
 out["boat"] = {"x": round(best[0] * 100), "y": round(best[1] * 100), "yaw": round(math.degrees(best[3]) + 90, 1)}

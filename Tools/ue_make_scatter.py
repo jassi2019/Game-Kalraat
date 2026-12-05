@@ -5,7 +5,7 @@ import os, json, numpy as np
 from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "Assets", "Map", os.environ.get("KR_MAP", "Island_1km"))
-N = 1009; H = 504
+N = int(np.load(os.path.join(SRC, "height_m.npy"), mmap_mode="r").shape[0]); H = N // 2
 h = np.load(os.path.join(SRC, "height_m.npy")).astype(np.float32)
 W = {n: np.asarray(Image.open(os.path.join(SRC, "Layers", f"Slice_1km_{n}.png")).convert("L")).astype(np.float32) / 255 for n in
      ["Grass", "Forest", "Mud", "Rock", "Riverbank", "Dirt", "Swamp"]}
@@ -32,7 +32,7 @@ open_ = np.clip(1 - 2.5 * (W["Dirt"] + W["Mud"]), 0, 1)   # raste / khet / gaon 
 ys, xs = np.mgrid[0:N, 0:N]
 def away(cx, cy, r): return np.clip((np.hypot(xs - (cx + H), ys - (cy + H)) - r) / 15, 0, 1)
 _poi = {k: (v[0] / 100, v[1] / 100) for k, v in json.load(open(os.path.join(SRC, "Slice_1km_Layout.json")))["poi_cm"].items()}
-clear = away(*_poi["PuranaGaon"], 62) * away(*_poi["MandirHill"], 28) * away(*_poi["EscapeGhat"], 30)   # gaon, mandir, ghat ke beech jagah
+clear = away(*_poi["PuranaGaon"], 62) * away(*_poi["MandirHill"], 60) * away(*_poi["EscapeGhat"], 30)   # gaon, mandir, ghat ke beech jagah
 if "Jharna" in _poi: clear = clear * away(*_poi["Jharna"], 36)
 # nadi ke paani mein kuch na uge
 _riv = json.load(open(os.path.join(SRC, "Slice_1km_Layout.json"))).get("river_cm")

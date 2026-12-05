@@ -53,3 +53,27 @@ while t < S - 3:
     else: x += chirp(t, 0.35, 190, 140, S, 8, 0.10, 0.6)
     t += rng.uniform(2.5, 6.0)
 save("A_Gaon", x, 0.5)
+
+# 6) Raat (horror): jheengur, neechi gunj, door ka ullu, karahti hawa
+S = 48; t = np.arange(S * SR) / SR
+x = 0.30 * noise(S, band(40, 300, -0.8)) * (1 + 0.7 * lfo(S, [(2, 1), (3, 0.6)]))                                   # karahti hawa
+x += 0.16 * (np.sin(2 * np.pi * 55 * t) + 0.7 * np.sin(2 * np.pi * 55.6 * t) + 0.4 * np.sin(2 * np.pi * 82.4 * t)) * (0.6 + 0.4 * np.sin(2 * np.pi * 3 * t / S))   # neechi bechain gunj
+cr = np.sin(2 * np.pi * 4300 * t) * (np.sin(2 * np.pi * 34 * t) > 0.2) * (np.sin(2 * np.pi * 2.2 * t) > 0.1); x += 0.045 * cr                                   # jheengur 1
+cr2 = np.sin(2 * np.pi * 5100 * t) * (np.sin(2 * np.pi * 27 * t) > 0.3) * (np.sin(2 * np.pi * 1.3 * t + 1) > 0.4); x += 0.03 * cr2                              # jheengur 2
+for t0 in (9.0, 27.5, 39.0):                                                                                           # ullu: hoo ... hoo-hoo
+    for dt, d in ((0, 0.55), (0.95, 0.3), (1.35, 0.5)): x += chirp(t0 + dt, d, 360, 330, S, 4, 0.12, 0.3)
+x += chirp(18.0, 2.6, 240, 150, S, 14, 0.05, 0.5)                                                                       # door ki ajeeb karah
+save("A_Raat", x, 0.6)
+# 7) Daldal: mendhak, bulbule, bhinbhinahat
+S = 30; t = np.arange(S * SR) / SR
+x = 0.22 * noise(S, band(60, 400, -0.6)) + 0.03 * np.sin(2 * np.pi * 620 * t) * (0.5 + 0.5 * np.sin(2 * np.pi * 180 * t))
+tt = 0.8
+while tt < S - 2:
+    k = rng.integers(0, 3)
+    if k == 0:                                         # mendhak ki tarr-tarr
+        f = rng.uniform(280, 420)
+        for j in range(rng.integers(3, 8)): x += chirp(tt + j * 0.11, 0.07, f, f * 0.85, S, 0, 0.14, 0.8)
+    elif k == 1: x += chirp(tt, 0.12, rng.uniform(140, 220), rng.uniform(420, 600), S, 0, 0.10)       # bulbula
+    else: x += chirp(tt, 0.5, 130, 105, S, 6, 0.10, 0.9)                                               # gehri gurr
+    tt += rng.uniform(0.5, 2.4)
+save("A_Daldal", x, 0.6)

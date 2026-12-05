@@ -7,7 +7,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "Assets", "Map", os.environ.get("KR_MAP", "Island_1km"))
 OUT = os.path.join(ROOT, "Saved", "SliceRaw"); os.makedirs(OUT, exist_ok=True)
 h = np.asarray(Image.open(os.path.join(SRC, "Slice_1km_Height_1009.png"))).astype("<u2")
-assert h.shape == (1009, 1009), h.shape
+assert h.shape[0] == h.shape[1] and (h.shape[0] - 1) % 126 == 0, h.shape     # 1009, 1513, 2017 ...
 h.tofile(os.path.join(OUT, "Height.r16"))
 names = ["Grass", "Forest", "Mud", "Rock", "Riverbank", "Dirt", "Swamp"]
 ws = np.stack([np.asarray(Image.open(os.path.join(SRC, "Layers", f"Slice_1km_{n}.png")).convert("L")).astype(np.int32) for n in names])

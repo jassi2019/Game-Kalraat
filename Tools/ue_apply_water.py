@@ -30,7 +30,7 @@ def flow_mat(name, color, speed, rough, emis, tile):
     mel.connect_material_property(nrm, "RGB", unreal.MaterialProperty.MP_NORMAL); mel.connect_material_property(r, "", unreal.MaterialProperty.MP_ROUGHNESS)
     mel.recompile_material(m); unreal.EditorAssetLibrary.save_loaded_asset(m); return m
 river = flow_mat("M_KR_River", (0.012, 0.035, 0.032), -0.12, 0.18, (0.0, 0.06), (1.0, 2.0))       # gehra, dheere behta
-fall = flow_mat("M_KR_Waterfall", (0.42, 0.55, 0.60), -0.9, 0.3, (0.22, 0.9), (1.0, 3.0))          # safed jhaag, tez girta
+fall = flow_mat("M_KR_Waterfall", (0.42, 0.55, 0.60), -0.9, 0.3, (0.03, 0.9), (1.0, 3.0))          # safed jhaag, tez girta
 for a in eas.get_all_level_actors():
     if a.get_actor_label() in ("KRW_Jharna", "KRW_Nadi"): eas.destroy_actor(a)
 for n, mat, lab in (("SM_KR_Nadi", river, "KRW_Nadi"), ("SM_KR_Jharna", fall, "KRW_Jharna")):

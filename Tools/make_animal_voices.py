@@ -66,4 +66,20 @@ try:
     for v in range(2):
         S = [64, 78][v]; save(f"V_Haathi_{v + 1}", timeline(S, [(rng.uniform(8, S - 12), d, 1.0)]))
 except Exception as e: print("Haathi ERR", e)
-print(sorted(f for f in os.listdir(OUT) if f.startswith("V_")))
+# --- Fab ke sound pack (Anima_Sfx_Pack) se nikali awaazein: "P_" naam, repo mein nahi jatin (pack ka licence) ---
+def pack(prefix):
+    import soundfile as sf, glob
+    out = []
+    for f in sorted(glob.glob(os.path.join(ROOT, "Saved", "Export", "**", prefix + "*.WAV"), recursive=True)):
+        x, sr = sf.read(f); x = x.mean(1) if x.ndim > 1 else x; x = np.interp(np.arange(int(len(x) * SR / sr)) * sr / SR, np.arange(len(x)), x)
+        x = x[: int(8 * SR)]; k = min(len(x) // 4, int(0.05 * SR)); x[:k] *= np.linspace(0, 1, k); x[-k:] *= np.linspace(1, 0, k); out.append(x / (np.abs(x).max() + 1e-9))
+    return out
+for name, prefix, lens, calls, gain in (("Suar", "Animal_Pig_Grunts", [41, 53], 2, 0.6), ("Bandar", "Animal_Monkey", [37, 49, 44], 2, 0.7), ("Bhains", "Animal_Cow_Moo", [63, 79], 1, 0.7),
+                                         ("Lakadbaggha", "Animal_Panther_Angry", [47, 59, 53], 1, 0.8), ("Ullu", "Bird_Owl", [52, 71, 64], 2, 0.6), ("Kutta", "Animal_Dog_Backyard", [58], 2, 0.5)):
+    clips = pack(prefix)
+    if not clips: print(name, "pack ki awaaz nahi mili"); continue
+    for v, S in enumerate(lens):
+        ev = [(rng.uniform(4, S - 10), clips[int(rng.integers(0, len(clips)))], rng.uniform(0.7, 1.0)) for _ in range(calls)]
+        save(f"P_{name}_{v + 1}", timeline(S, ev), gain)
+    print(name, len(clips), "clips ->", len(lens), "loops")
+print(len([f for f in os.listdir(OUT) if f.startswith(("V_", "P_"))]), "voice loops")
