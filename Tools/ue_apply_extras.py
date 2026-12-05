@@ -18,6 +18,7 @@ for it in json.load(open(os.path.join(SD, "animals.json"))):
     a = eas.spawn_actor_from_object(mesh, unreal.Vector(it["x"], it["y"], it["z"]), unreal.Rotator(roll=0, pitch=0, yaw=it["yaw"]))
     a.set_actor_label("KRA_" + it["label"]); a.set_folder_path("Animals"); a.set_actor_scale3d(unreal.Vector(it["scale"], it["scale"], it["scale"]))
     c = a.skeletal_mesh_component
+    c.set_editor_property("visibility_based_anim_tick_option", unreal.VisibilityBasedAnimTickOption.ONLY_TICK_POSE_WHEN_RENDERED); c.set_editor_property("enable_update_rate_optimizations", True); c.set_cast_shadow(False)      # lag fix
     if anim:
         c.set_animation_mode(unreal.AnimationMode.ANIMATION_SINGLE_NODE)
         d = unreal.SingleAnimationPlayData(); d.set_editor_property("anim_to_play", anim); d.set_editor_property("saved_looping", True); d.set_editor_property("saved_playing", True)

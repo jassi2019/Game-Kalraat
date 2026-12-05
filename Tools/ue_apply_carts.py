@@ -2,13 +2,13 @@
 import json, os, math
 at = unreal.AssetToolsHelpers.get_asset_tools(); eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem); ar = unreal.AssetRegistryHelpers.get_asset_registry(); eal = unreal.EditorAssetLibrary
 R = "/Game/Environment/MudVillage"; tasks = []
-for n in ("SM_Mud_BailGaadi", "SM_Mud_BailGaadi_Chhat"):
+for n in ("SM_Mud_BailGaadi", "SM_Mud_BailGaadi_Chhat", "SM_Mud_BailGaadi_Body", "SM_Mud_BailGaadi_Chhat_Body", "SM_Mud_BailGaadi_Wheel"):
     t = unreal.AssetImportTask(); t.set_editor_property("filename", f"C:/Unreal/Kaalraat/Saved/CartKit/{n}.fbx"); t.set_editor_property("destination_path", R + "/Meshes/" + n)
     t.set_editor_property("automated", True); t.set_editor_property("replace_existing", True); t.set_editor_property("save", True); tasks.append(t)
 at.import_asset_tasks(tasks)
 MI = {str(a.asset_name)[7:]: a.get_asset() for a in ar.get_assets_by_path(R + "/Materials", recursive=True) if str(a.asset_name).startswith("MI_Mud_")}
 MESH = {}
-for n in ("SM_Mud_BailGaadi", "SM_Mud_BailGaadi_Chhat"):
+for n in ("SM_Mud_BailGaadi", "SM_Mud_BailGaadi_Chhat", "SM_Mud_BailGaadi_Body", "SM_Mud_BailGaadi_Chhat_Body", "SM_Mud_BailGaadi_Wheel"):
     m = [a.get_asset() for a in ar.get_assets_by_path(R + "/Meshes/" + n, recursive=True) if str(a.asset_class_path.asset_name) == "StaticMesh"][0]
     for i, s in enumerate(m.static_materials):
         k = next((k for k in sorted(MI, key=len, reverse=True) if str(s.material_slot_name).startswith(k)), None)
@@ -21,10 +21,12 @@ for a in eas.get_all_level_actors():
     if a.get_actor_label().startswith("KRC_"): eas.destroy_actor(a)
 n = 0
 for c in json.load(open(os.path.join(unreal.Paths.project_saved_dir(), "carts.json"))):
-    m = MESH["SM_Mud_BailGaadi_Chhat" if c["roof"] else "SM_Mud_BailGaadi"]
+    m = MESH["SM_Mud_BailGaadi_Chhat_Body" if c["roof"] else "SM_Mud_BailGaadi_Body"]        # pahiye alag (ghoomte hain)
     a = eas.spawn_actor_from_class(unreal.SBRideable, unreal.Vector(c["x"], c["y"], c["z"]), unreal.Rotator(roll=0, pitch=0, yaw=c["dir"] - 90)); a.set_actor_label("KRC_" + c["label"]); a.set_folder_path("Carts")
     a.body.set_static_mesh(m)                                                                    # chalne layak gaadi (E se baitho)
-    for k, v in (("max_speed", 480.0), ("reverse_speed", 160.0), ("acceleration", 260.0), ("turn_rate", 38.0), ("forward_yaw_offset", 90.0), ("half_length", 160.0), ("seat_offset", unreal.Vector(0, 40, 195)), ("seat_yaw", 90.0), ("show_rider", True)):
+    for k, v in (("max_speed", 480.0), ("reverse_speed", 160.0), ("acceleration", 260.0), ("turn_rate", 38.0), ("forward_yaw_offset", 90.0), ("half_length", 160.0), ("seat_offset", unreal.Vector(0, 70, 112)), ("display_name", "BULLOCK CART"), ("seat_yaw", 90.0), ("show_rider", True),
+                 ("wheel_meshes", [MESH["SM_Mud_BailGaadi_Wheel"]] * 2), ("wheel_offsets", [unreal.Vector(-95, 0, 78), unreal.Vector(95, 0, 78)]), ("wheel_radius", 78.0),
+                 ("engine_sound", unreal.load_asset("/Game/Environment/Audio/A_Cart_Loop")), ("idle_pitch", 0.7), ("max_pitch", 1.25), ("sound_when_idle", False)):
         a.set_editor_property(k, v)
     lo, hi = a.body.get_local_bounds(); a.set_actor_location(unreal.Vector(c["x"], c["y"], c["z"] - lo.z - 5), False, False)        # sirf gaadi ke mesh se zameen par (camera ko ginti mein mat lo)
     fx, fy = math.cos(math.radians(c["dir"])), math.sin(math.radians(c["dir"])); sx, sy = -fy, fx

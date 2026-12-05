@@ -1,6 +1,7 @@
 // Copyright StormBreaker Games. All Rights Reserved.
 
 #include "Character/SBWalkerCharacter.h"
+#include "UI/FrontEnd/SBProfileSave.h"
 
 #include "Character/SBRuntimeInput.h"
 #include "Environment/SBRideable.h"
@@ -17,6 +18,7 @@
 #include "InputActionValue.h"
 #include "InputMappingContext.h"
 #include "UObject/ConstructorHelpers.h"
+#include "Components/PoseableMeshComponent.h"
 
 ASBWalkerCharacter::ASBWalkerCharacter()
 {
@@ -27,7 +29,11 @@ ASBWalkerCharacter::ASBWalkerCharacter()
     bUseControllerRotationYaw = false;
     UCharacterMovementComponent* Move = GetCharacterMovement();
     Move->bOrientRotationToMovement = true;
-    Move->RotationRate = FRotator(0.0f, 540.0f, 0.0f);
+    Move->RotationRate = FRotator(0.0f, 720.0f, 0.0f);
+    Move->MaxAcceleration = 1600.0f;
+    Move->BrakingDecelerationWalking = 2000.0f;
+    Move->GroundFriction = 8.0f;
+    Move->bUseSeparateBrakingFriction = false;
     Move->MaxWalkSpeed = WalkSpeed;
     Move->JumpZVelocity = 520.0f;
     Move->AirControl = 0.3f;
@@ -55,7 +61,7 @@ ASBWalkerCharacter::ASBWalkerCharacter()
     GetMesh()->bDisableClothSimulation = true;
     GetMesh()->bPerBoneMotionBlur = false;
     GetMesh()->SetCastShadow(true);
-    static ConstructorHelpers::FObjectFinder<USkeletalMesh> BodyFinder(TEXT("/Game/Bandit/Skins/BanditNoGun.BanditNoGun"));
+    static ConstructorHelpers::FObjectFinder<USkeletalMesh> BodyFinder(TEXT("/Game/Man/Mesh/Full/SK_Man_Full_03.SK_Man_Full_03"));
     if (BodyFinder.Succeeded())
     {
         GetMesh()->SetSkeletalMeshAsset(BodyFinder.Object);      // model shuru se hi lagao (Play ke beech mein badalne se bachao)
@@ -66,6 +72,17 @@ void ASBWalkerCharacter::BeginPlay()
 {
     Super::BeginPlay();
 
+    // profile ka look (lobby mein chuna hua); female model maujood ho aur chuna ho to wo
+    if (IsPlayerControlled())
+    {
+        if (USBProfileSave* Profile = USBProfileSave::Load())
+        {
+            USkeletalMesh* Chosen = nullptr;
+            if (Profile->bFemale && !FemaleBodyMesh.IsNull()) { Chosen = Cast<USkeletalMesh>(FemaleBodyMesh.TryLoad()); }
+            if (!Chosen) { Chosen = Cast<USkeletalMesh>(USBProfileSave::OutfitMesh(Profile->Outfit).TryLoad()); }
+            if (Chosen && Chosen != GetMesh()->GetSkeletalMeshAsset()) { GetMesh()->SetSkeletalMeshAsset(Chosen); }
+        }
+    }
     if (!GetMesh()->GetSkeletalMeshAsset())
     {
         if (USkeletalMesh* Body = Cast<USkeletalMesh>(BodyMesh.TryLoad()))
@@ -192,12 +209,50 @@ void ASBWalkerCharacter::SetRiding(ASBRideable* Vehicle)
         GetCharacterMovement()->DisableMovement();
         GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         PlayLoop(AnimIdle);
+        ApplySitPose();
     }
     else
     {
+        if (SitMesh) { SitMesh->SetVisibility(false); }
+        GetMesh()->SetVisibility(true);
         GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
         GetCharacterMovement()->SetMovementMode(MOVE_Walking);
     }
+}
+
+void ASBWalkerCharacter::ApplySitPose()
+{
+    // Bandit pack mein baithne ki animation nahi hai: model ki ek nakal (poseable mesh) bana kar haddiyan mod do
+    if (!GetMesh()->GetSkeletalMeshAsset())
+    {
+        return;
+    }
+    if (!SitMesh)
+    {
+        SitMesh = NewObject<UPoseableMeshComponent>(this, TEXT("SitMesh"));
+        SitMesh->SetupAttachment(GetCapsuleComponent());
+        SitMesh->RegisterComponent();
+    }
+    SitMesh->SetSkinnedAssetAndUpdate(GetMesh()->GetSkeletalMeshAsset());
+    SitMesh->SetRelativeTransform(GetMesh()->GetRelativeTransform());
+    SitMesh->SetVisibility(true);
+    SitMesh->SetHiddenInGame(false);
+    for (int32 i = 0; i < GetMesh()->GetNumMaterials(); ++i) { SitMesh->SetMaterial(i, GetMesh()->GetMaterial(i)); }
+    SitMesh->CopyPoseFromSkeletalComponent(GetMesh());
+    auto Bend = [this](const FName Bone, float Deg)
+    {
+        const FRotator Old = SitMesh->GetBoneRotationByName(Bone, EBoneSpaces::ComponentSpace);
+        const FQuat Delta(FVector::XAxisVector, FMath::DegreesToRadians(Deg));
+        SitMesh->SetBoneRotationByName(Bone, (Delta * Old.Quaternion()).Rotator(), EBoneSpaces::ComponentSpace);
+    };
+    for (const TCHAR* Side : { TEXT("l"), TEXT("r") })
+    {
+        Bend(FName(*FString::Printf(TEXT("thigh_%s"), Side)), SitThigh);
+        Bend(FName(*FString::Printf(TEXT("calf_%s"), Side)), SitCalf);
+        Bend(FName(*FString::Printf(TEXT("upperarm_%s"), Side)), SitUpperArm);
+        Bend(FName(*FString::Printf(TEXT("lowerarm_%s"), Side)), SitLowerArm);
+    }
+    GetMesh()->SetVisibility(false);
 }
 
 void ASBWalkerCharacter::PlayLoop(UAnimSequence* Anim)
@@ -217,16 +272,20 @@ void ASBWalkerCharacter::Tick(float DeltaSeconds)
         return;
     }
     const float Speed = GetVelocity().Size2D();
+    // animation ki apni raftaar (UE4 template): walk ~165, run ~375 cm/s -> pair na phisle, play-rate milao
     if (Speed < 20.0f)
     {
         PlayLoop(AnimIdle);
+        GetMesh()->SetPlayRate(1.0f);
     }
-    else if (Speed < (WalkSpeed + RunSpeed) * 0.5f)
+    else if (Speed < (WalkSpeed + RunSpeed) * 0.5f && AnimWalk)
     {
-        PlayLoop(AnimWalk ? AnimWalk.Get() : AnimRun.Get());
+        PlayLoop(AnimWalk);
+        GetMesh()->SetPlayRate(FMath::Clamp(Speed / 165.0f, 0.6f, 1.8f));
     }
     else
     {
         PlayLoop(AnimRun ? AnimRun.Get() : AnimWalk.Get());
+        GetMesh()->SetPlayRate(FMath::Clamp(Speed / 375.0f, 0.7f, 1.6f));
     }
 }

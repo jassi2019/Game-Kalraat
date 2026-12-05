@@ -32,10 +32,19 @@ def wheel(x, R=0.78, w=0.11):
     rod(0.13, 0.32, (x - 0.16, 0, R), (x + 0.16, 0, R), "Door", 12)                                                               # naabh (hub)
     for k in range(12):
         a = 2 * math.pi * k / 12; rod(0.025, R, (x, 0, R), (x, math.cos(a) * (R - 0.06), R + math.sin(a) * (R - 0.06)), "Wood", 6)  # aare
-def cart(name, roof=False):
+def export_parts(name):
+    global parts
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in parts: o.select_set(True)
+    bpy.context.view_layer.objects.active = parts[0]; bpy.ops.object.convert(target='MESH'); bpy.ops.object.join(); o = bpy.context.active_object; o.name = name
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    bpy.ops.export_scene.fbx(filepath=os.path.join(OUT, name + ".fbx"), use_selection=True, mesh_smooth_type='FACE', axis_forward='-Y', axis_up='Z', add_leaf_bones=False, bake_space_transform=True)
+    print("KIT", name, "tris", sum(len(p.vertices) - 2 for p in o.data.polygons), "dims", [round(d, 2) for d in o.dimensions]); bpy.data.objects.remove(o, do_unlink=True); parts = []
+def cart(name, roof=False, with_wheels=True):
     global parts
     R = 0.78; ax = R
-    for sx in (-0.95, 0.95): wheel(sx, R)
+    if with_wheels:
+        for sx in (-0.95, 0.95): wheel(sx, R)
     rod(0.05, 2.2, (-1.15, 0, ax), (1.15, 0, ax), "Door")                                                                          # dhura
     for sx in (-0.55, 0.55): rod(0.06, 4.6, (sx, 1.45, ax + 0.16), (sx * 0.25, -3.1, ax + 0.32), "Wood")                         # do lambe baans (frame + bom)
     for k in range(10): box(1.3, 0.16, 0.05, (0, 1.35 - k * 0.24, ax + 0.24), "Wood")                                              # takhte
@@ -64,3 +73,8 @@ def cart(name, roof=False):
     bpy.ops.export_scene.fbx(filepath=os.path.join(OUT, name + ".fbx"), use_selection=True, mesh_smooth_type='FACE', axis_forward='-Y', axis_up='Z', add_leaf_bones=False, bake_space_transform=True)
     print("KIT", name, "tris", sum(len(p.vertices) - 2 for p in o.data.polygons), "dims", [round(d, 2) for d in o.dimensions]); bpy.data.objects.remove(o, do_unlink=True); parts = []
 cart("SM_Mud_BailGaadi"); cart("SM_Mud_BailGaadi_Chhat", roof=True)
+# Unreal mein ghoomne wale pahiyon ke liye: bina pahiye ki gaadi + ek pahiya (beech mein origin, aksh X)
+cart("SM_Mud_BailGaadi_Body", with_wheels=False); cart("SM_Mud_BailGaadi_Chhat_Body", roof=True, with_wheels=False)
+wheel(0.0, 0.78)
+for o in parts: o.location.z -= 0.78
+export_parts("SM_Mud_BailGaadi_Wheel")

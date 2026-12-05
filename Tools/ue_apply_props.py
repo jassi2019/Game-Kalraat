@@ -8,13 +8,28 @@ def mesh(root):
     if root not in mesh_of:
         m = [a.get_asset() for a in ar.get_assets_by_path(root, recursive=True) if str(a.asset_class_path.asset_name) == "StaticMesh"]; mesh_of[root] = m[0] if m else None
     return mesh_of[root]
+# bike: pahiye alag kiye hue model (Assets/Map/Island_5km/Scripts/split_bike_wheels.py), asli Fab material ke saath
+at = unreal.AssetToolsHelpers.get_asset_tools(); BK = "C:/Unreal/Kaalraat/Saved/BikeKit"; WJ = json.load(open(BK + "/wheels.json"))
+tasks = []
+for nm in ["SM_Bike_Body"] + [w["mesh"] for w in WJ["wheels"]]:
+    t = unreal.AssetImportTask(); t.set_editor_property("filename", f"{BK}/{nm}.fbx"); t.set_editor_property("destination_path", "/Game/Environment/Vehicles/" + nm)
+    t.set_editor_property("automated", True); t.set_editor_property("replace_existing", True); t.set_editor_property("save", True); tasks.append(t)
+at.import_asset_tasks(tasks)
+orig = unreal.load_asset("/Game/Fab/Game_Ready_Sidecar_Motorbike/game_ready_sidecar_motorbike/StaticMeshes/game_ready_sidecar_motorbike"); omat = orig.get_material(0)
+BIKE = {}
+for nm in ["SM_Bike_Body"] + [w["mesh"] for w in WJ["wheels"]]:
+    m = [x.get_asset() for x in ar.get_assets_by_path("/Game/Environment/Vehicles/" + nm, recursive=True) if str(x.asset_class_path.asset_name) == "StaticMesh"][0]
+    for i in range(len(m.static_materials)): m.set_material(i, omat)
+    unreal.EditorAssetLibrary.save_loaded_asset(m); BIKE[nm] = m
 n = 0; sizes = {}
 for it in json.load(open(os.path.join(unreal.Paths.project_saved_dir(), "props.json"))):
     m = mesh(it["mesh"]) if not it["mesh"].startswith("/Game/OldWest/") else unreal.load_asset(it["mesh"])
     if not m: print("MISSING", it["mesh"]); continue
     if it["kind"] == "bike":                                                                     # sidecar bike: chalne layak (E se baitho)
-        a = eas.spawn_actor_from_class(unreal.SBRideable, unreal.Vector(it["x"], it["y"], it["z"]), unreal.Rotator(roll=0, pitch=0, yaw=it["yaw"])); a.body.set_static_mesh(m)
-        for k, v in (("max_speed", 1700.0), ("reverse_speed", 350.0), ("acceleration", 750.0), ("turn_rate", 75.0), ("forward_yaw_offset", float(os.environ.get("KR_BIKE_FWD", "90"))), ("half_length", 120.0), ("show_rider", False)):
+        a = eas.spawn_actor_from_class(unreal.SBRideable, unreal.Vector(it["x"], it["y"], it["z"]), unreal.Rotator(roll=0, pitch=0, yaw=it["yaw"])); a.body.set_static_mesh(BIKE["SM_Bike_Body"]); m = BIKE["SM_Bike_Body"]
+        for k, v in (("max_speed", 1700.0), ("reverse_speed", 350.0), ("acceleration", 750.0), ("turn_rate", 75.0), ("forward_yaw_offset", float(os.environ.get("KR_BIKE_FWD", "90"))), ("half_length", 120.0), ("show_rider", True), ("seat_offset", unreal.Vector(4250, 300, 9250)), ("display_name", "SIDECAR BIKE"), ("seat_yaw", 90.0),
+                     ("wheel_meshes", [BIKE[w["mesh"]] for w in WJ["wheels"]]), ("wheel_offsets", [unreal.Vector(*w["ue_offset"]) for w in WJ["wheels"]]), ("wheel_radius", 33.0),
+                     ("engine_sound", unreal.load_asset("/Game/Environment/Audio/A_Bike_Engine")), ("idle_pitch", 0.8), ("max_pitch", 2.1), ("sound_when_idle", True)):
             a.set_editor_property(k, v)
     else:
         a = eas.spawn_actor_from_object(m, unreal.Vector(it["x"], it["y"], it["z"]), unreal.Rotator(roll=0, pitch=0, yaw=it["yaw"]))

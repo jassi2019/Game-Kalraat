@@ -27,7 +27,7 @@ for g in data["groups"]:
     c.set_mobility(unreal.ComponentMobility.STATIC)
     c.set_collision_enabled(unreal.CollisionEnabled.QUERY_AND_PHYSICS if g["collide"] else unreal.CollisionEnabled.NO_COLLISION)
     if g["cull"]: c.set_cull_distances(int(g["cull"] * 0.7), int(g["cull"]))
-    if not g["collide"]: c.set_cast_shadow(g["group"] in ("shrubs", "saplings"))
+    c.set_cast_shadow(g["group"] in ("trees_big", "trees_forest", "crags"))        # sirf bade pedon/chattanon ki chhaya (lag fix)
     xf = [unreal.Transform(unreal.Vector(x, y, z), unreal.Rotator(roll=0, pitch=0, yaw=yaw), unreal.Vector(s, s, s)) for x, y, z, yaw, s in g["inst"]]
     c.add_instances(xf, False, True)
     n_total += len(xf)

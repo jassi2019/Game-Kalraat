@@ -32,7 +32,7 @@ dry = (h > -3.3).astype(np.float32)                       # paani ke upar
 open_ = np.clip(1 - 2.5 * (W["Dirt"] + W["Mud"]), 0, 1)   # raste / khet / gaon ka aangan khali
 ys, xs = np.mgrid[0:N, 0:N]
 _L = json.load(open(os.path.join(SRC, "Slice_1km_Layout.json"))); SM = float(_L.get("metres_per_px", 1.0))      # 1 px kitne metre
-KD = float(os.environ.get("KR_DENSITY", "1.0" if SM < 2 else "0.24"))                                             # bade map par ghanapan kam
+KD = float(os.environ.get("KR_DENSITY", "1.0" if SM < 2 else "0.18"))      # laptop ke liye halka (lag fix)                                             # bade map par ghanapan kam
 XM, YM = (xs - H) * SM, (ys - H) * SM
 def away(cx, cy, r): return np.clip((np.hypot(XM - cx, YM - cy) - r) / 15, 0, 1)
 _poi = {k: (v[0] / 100, v[1] / 100) for k, v in json.load(open(os.path.join(SRC, "Slice_1km_Layout.json")))["poi_cm"].items()}
@@ -66,36 +66,36 @@ if SM >= 2:
     print("focus area km2", round(float((foc > 0.3).sum()) * SM * SM / 1e6, 2))
 SPECS = [  # name, meshes, density map, scale range, sink cm, cull (cm), collide
     ("rocks_big", [mp("rock_moss_set_01", f"rock_moss_set_01_rock0{i}") for i in range(1, 7)],
-        (0.006 * W["Rock"] + 0.0012 * W["Riverbank"] + 0.0006 * W["Forest"] + 0.00012 * W["Grass"]) * dry * clear, (0.6, 1.6), 25, 0, True),
+        (0.006 * W["Rock"] + 0.0012 * W["Riverbank"] + 0.0006 * W["Forest"] + 0.00012 * W["Grass"]) * dry * clear, (0.6, 1.6), 25, 30000, True),
     ("rocks_mid", [mp("rock_moss_set_02", f"rock_moss_set_02_rock{i:02d}") for i in range(7, 14)],
-        (0.008 * W["Rock"] + 0.004 * W["Riverbank"] + 0.0012 * W["Forest"] + 0.0003 * W["Grass"]) * dry * clear, (0.5, 1.3), 12, 25000, True),
+        (0.008 * W["Rock"] + 0.004 * W["Riverbank"] + 0.0012 * W["Forest"] + 0.0003 * W["Grass"]) * dry * clear, (0.5, 1.3), 12, 12000, True),
     ("boulders", [mp("boulder_01", "boulder_01")],
-        (0.002 * W["Rock"] + 0.0004 * W["Forest"]) * dry * clear, (1.2, 2.6), 30, 0, True),
+        (0.002 * W["Rock"] + 0.0004 * W["Forest"]) * dry * clear, (1.2, 2.6), 30, 30000, True),
     ("crags", [mp("rock_moss_set_01", f"rock_moss_set_01_rock0{i}") for i in range(1, 7)] + [mp("boulder_01", "boulder_01")],        # pahad ki dhalaan par badi chattanen
-        0.0055 * W["Rock"] * (h > 60) * dry, (5.0, 14.0), 180, 0, True),
+        0.0055 * W["Rock"] * (h > 60) * dry, (5.0, 14.0), 180, 70000, True),
     ("shrubs", [mp("shrub_02", f"shrub_02_{c}") for c in "abcd"],
-        (0.012 * W["Forest"] + 0.0025 * W["Grass"] + 0.006 * W["Swamp"]) * dry * open_ * clear, (0.9, 1.9), 6, 18000, False),
+        (0.012 * W["Forest"] + 0.0025 * W["Grass"] + 0.006 * W["Swamp"]) * dry * open_ * clear, (0.9, 1.9), 6, 9000, False),
     ("ferns", [mp("fern_02", f"fern_02_{c}") for c in "abcd"],
-        (0.014 * W["Forest"] + 0.006 * W["Swamp"] + 0.0005 * W["Grass"]) * dry * open_ * clear, (1.0, 2.0), 3, 5500, False),
+        (0.014 * W["Forest"] + 0.006 * W["Swamp"] + 0.0005 * W["Grass"]) * dry * open_ * clear, (1.0, 2.0), 3, 3500, False),
     ("trees_big", [f"/Game/CommonHazel/Geometry/SimpleWind/SM_CommonHazel_Field_0{i}" for i in (1, 2, 3)],
-        (0.0048 * W["Forest"] + 0.0010 * W["Grass"] + 0.002 * W["Swamp"]) * dry * open_ * clear, (1.3, 2.1), 10, 42000, True),
+        (0.0048 * W["Forest"] + 0.0010 * W["Grass"] + 0.002 * W["Swamp"]) * dry * open_ * clear, (1.3, 2.1), 10, 32000, True),
     ("trees_forest", [f"/Game/CommonHazel/Geometry/SimpleWind/SM_CommonHazel_Forest_0{i}" for i in (1, 2, 3, 4)],
-        (0.011 * W["Forest"] + 0.0020 * W["Grass"] + 0.004 * W["Swamp"] + 0.001 * W["Riverbank"]) * dry * open_ * clear, (1.2, 2.2), 10, 32000, True),
+        (0.011 * W["Forest"] + 0.0020 * W["Grass"] + 0.004 * W["Swamp"] + 0.001 * W["Riverbank"]) * dry * open_ * clear, (1.2, 2.2), 10, 24000, True),
     ("saplings", [f"/Game/CommonHazel/Geometry/SimpleWind/SM_CommonHazel_Sapling_0{i}" for i in (1, 2, 3, 4)],
-        (0.007 * W["Forest"] + 0.002 * W["Grass"] + 0.003 * W["Swamp"]) * dry * open_ * clear, (0.9, 1.6), 5, 11000, False),
+        (0.007 * W["Forest"] + 0.002 * W["Grass"] + 0.003 * W["Swamp"]) * dry * open_ * clear, (0.9, 1.6), 5, 7000, False),
     ("seedlings", [f"/Game/CommonHazel/Geometry/SimpleWind/SM_CommonHazel_Seedling_0{i}" for i in (1, 2, 3, 4)],
-        (0.015 * W["Forest"] + 0.003 * W["Grass"] + 0.005 * W["Swamp"]) * dry * open_ * clear, (0.9, 1.6), 3, 5000, False),
+        (0.015 * W["Forest"] + 0.003 * W["Grass"] + 0.005 * W["Swamp"]) * dry * open_ * clear, (0.9, 1.6), 3, 3000, False),
     ("berries", [f"/Game/PN_WildBerries/Meshes/Blackberry/Blackberry_0{i}" for i in (1, 2, 3, 4, 7, 8)] + [f"/Game/PN_WildBerries/Meshes/Blueberry/Blueberry_0{i}" for i in (1, 2, 3, 4, 5, 8)],
-        (0.011 * W["Forest"] + 0.004 * W["Grass"] + 0.006 * W["Swamp"] + 0.002 * W["Riverbank"]) * dry * open_ * clear, (0.9, 1.5), 3, 5500, False),
+        (0.011 * W["Forest"] + 0.004 * W["Grass"] + 0.006 * W["Swamp"] + 0.002 * W["Riverbank"]) * dry * open_ * clear, (0.9, 1.5), 3, 3500, False),
     ("grass_clump", [mp("grass_medium_02", f"grass_medium_02_{c}") for c in "cde"],
-        (0.020 * W["Grass"] + 0.010 * W["Forest"]) * dry * open_ * clear, (1.8, 3.2), 3, 8000, False),
+        (0.020 * W["Grass"] + 0.010 * W["Forest"]) * dry * open_ * clear, (1.8, 3.2), 3, 3500, False),
     ("stumps", [mp("tree_stump_01", "tree_stump_01"), mp("dead_tree_trunk_02", "dead_tree_trunk_02")],
-        (0.0007 * W["Forest"] + 0.0004 * W["Swamp"]) * dry * clear, (0.8, 1.3), 8, 25000, True),
+        (0.0007 * W["Forest"] + 0.0004 * W["Swamp"]) * dry * clear, (0.8, 1.3), 8, 9000, True),
 ]
 out = {"groups": []}; total = 0
 for name, meshes, dens, (s0, s1), sink, cull, collide in SPECS:
     plant = not collide or name.startswith("trees")
-    p = sample(dens * (FOC if plant else 1.0) * (1.0 if (SM < 2 or collide or name.startswith("trees")) else 0.8), 0); z = height_at(p)      # jungle ke neeche jhaadiyan/fern zyada       # bade map par chhote paudhe aur kam
+    p = sample(dens * (FOC if plant else 1.0) * (1.0 if (SM < 2 or collide or name.startswith("trees")) else 0.5), 0); z = height_at(p)      # jungle ke neeche jhaadiyan/fern (laptop ke hisaab se)       # bade map par chhote paudhe aur kam
     idx = rng.integers(0, len(meshes), len(p)); yaw = rng.uniform(0, 360, len(p)); sc = rng.uniform(s0, s1, len(p))
     for mi, m in enumerate(meshes):
         k = idx == mi

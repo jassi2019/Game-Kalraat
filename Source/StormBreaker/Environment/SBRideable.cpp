@@ -8,6 +8,10 @@
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/AudioComponent.h"
+#include "Sound/SoundBase.h"
+#include "Kismet/GameplayStatics.h"
+#include "EngineUtils.h"
 #include "EnhancedInputComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/SpringArmComponent.h"
@@ -29,21 +33,46 @@ ASBRideable::ASBRideable()
     CameraBoom->SetupAttachment(Body);
     CameraBoom->SetUsingAbsoluteRotation(true);         // gaadi ke jhatkon se camera na hile
     CameraBoom->SetUsingAbsoluteScale(true);            // chhote kiye gaye model (bike) ke saath camera chhota na ho
-    CameraBoom->TargetArmLength = 650.0f;
-    CameraBoom->SocketOffset = FVector(0.0f, 0.0f, 160.0f);
+    CameraBoom->TargetArmLength = 600.0f;
+    CameraBoom->SocketOffset = FVector::ZeroVector;
+    CameraBoom->TargetOffset = FVector(0.0f, 0.0f, 230.0f);      // duniya ke units mein: bike ke scale se asar nahi -> TPP, gaadi ke peeche-upar
+    CameraBoom->SetUsingAbsoluteLocation(false);
     CameraBoom->bUsePawnControlRotation = true;
     CameraBoom->bEnableCameraLag = true;
     CameraBoom->CameraLagSpeed = 8.0f;
     CameraBoom->bDoCollisionTest = true;
+    CameraBoom->ProbeSize = 18.0f;
 
     Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
     Camera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
+
+    EngineAudio = CreateDefaultSubobject<UAudioComponent>(TEXT("EngineAudio"));
+    EngineAudio->SetupAttachment(Body);
+    EngineAudio->bAutoActivate = false;
+    EngineAudio->SetUsingAbsoluteScale(true);
 }
 
 void ASBRideable::BeginPlay()
 {
     Super::BeginPlay();
     Heading = GetActorRotation().Yaw + ForwardYawOffset;
+
+    // pahiye banao
+    for (int32 i = 0; i < WheelMeshes.Num(); ++i)
+    {
+        if (!WheelMeshes[i]) { continue; }
+        UStaticMeshComponent* W = NewObject<UStaticMeshComponent>(this, *FString::Printf(TEXT("Wheel%d"), i));
+        W->SetStaticMesh(WheelMeshes[i]);
+        W->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        W->SetupAttachment(Body);
+        W->SetRelativeLocation(WheelOffsets.IsValidIndex(i) ? WheelOffsets[i] : FVector::ZeroVector);
+        W->RegisterComponent();
+        WheelComps.Add(W);
+    }
+    if (EngineSound)
+    {
+        EngineAudio->SetSound(EngineSound);
+    }
     FVector Ground, Normal;
     if (TraceGround(GetActorLocation(), Ground, Normal))
     {
@@ -66,7 +95,7 @@ bool ASBRideable::TraceGround(const FVector& At, FVector& OutPoint, FVector& Out
     if (Rider) { Params.AddIgnoredActor(Rider); }
 
     FHitResult Hit;
-    const FVector Start = At + FVector(0.0f, 0.0f, 400.0f);
+    const FVector Start = At + FVector(0.0f, 0.0f, 130.0f);      // sirf thoda upar se: ped ki daal/patte zameen na samjhe jayein
     const FVector End = At - FVector(0.0f, 0.0f, 1500.0f);
     if (GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Params))
     {
@@ -126,6 +155,19 @@ void ASBRideable::Input_Look(const FInputActionValue& Value)
 
 void ASBRideable::Input_Exit(const FInputActionValue& Value) { Dismount(); }
 
+bool ASBRideable::DebugMountNearestPlayer()
+{
+    for (TActorIterator<ASBWalkerCharacter> It(GetWorld()); It; ++It)
+    {
+        if (It->GetController())
+        {
+            Mount(*It);
+            return Rider != nullptr;
+        }
+    }
+    return false;
+}
+
 void ASBRideable::Mount(ASBWalkerCharacter* NewRider)
 {
     if (!NewRider || Rider)
@@ -146,8 +188,12 @@ void ASBRideable::Mount(ASBWalkerCharacter* NewRider)
 
     const FRotator ViewRot = PC->GetControlRotation();
     PC->Possess(this);
-    PC->SetControlRotation(FRotator(-12.0f, Heading, 0.0f));
+    PC->SetControlRotation(FRotator(-16.0f, Heading, 0.0f));
     (void)ViewRot;
+    if (EngineAudio->Sound && !EngineAudio->IsPlaying())
+    {
+        EngineAudio->Play();
+    }
 }
 
 void ASBRideable::Dismount()
@@ -161,6 +207,7 @@ void ASBRideable::Dismount()
     Rider = nullptr;
     DriveInput = FVector2D::ZeroVector;
     Speed = 0.0f;
+    EngineAudio->FadeOut(0.6f, 0.0f);
 
     Leaving->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
     Leaving->SetActorHiddenInGame(false);
@@ -186,6 +233,14 @@ void ASBRideable::Dismount()
 void ASBRideable::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+
+    // camera ko neeche/aage jaane se roko: pitch ki seema
+    if (Rider && Controller)
+    {
+        FRotator CR = Controller->GetControlRotation(); CR.Pitch = FRotator::NormalizeAxis(CR.Pitch);
+        const float Clamped = FMath::Clamp(CR.Pitch, -50.0f, -5.0f);      // hamesha thoda upar se neeche dekhe (TPP)
+        if (!FMath::IsNearlyEqual(Clamped, CR.Pitch)) { CR.Pitch = Clamped; Controller->SetControlRotation(CR); }
+    }
     if (!Rider && FMath::IsNearlyZero(Speed))
     {
         return;
@@ -229,6 +284,15 @@ void ASBRideable::Tick(float DeltaSeconds)
     const bool bFront = TraceGround(Next + Dir * HalfLength, FrontPt, FrontN);
     const bool bBack = TraceGround(Next - Dir * HalfLength, BackPt, BackN);
     FRotator Rot(0.0f, Heading - ForwardYawOffset, 0.0f);
+    // paani / samundar / zameen khatam: aage mat jao
+    const bool bAheadWet = (Speed > 0.0f) ? (!bFront || FrontPt.Z < SeaLevelZ + 40.0f) : (Speed < 0.0f ? (!bBack || BackPt.Z < SeaLevelZ + 40.0f) : false);
+    if (bAheadWet)
+    {
+        Speed = 0.0f;
+        Next = Here;
+        SetActorRotation(FRotator(GetActorRotation().Pitch, Heading - ForwardYawOffset, GetActorRotation().Roll));
+        return;
+    }
     if (bFront && bBack)
     {
         const FVector Mid = (FrontPt + BackPt) * 0.5f;
@@ -248,4 +312,25 @@ void ASBRideable::Tick(float DeltaSeconds)
         }
     }
     SetActorLocationAndRotation(Next, Rot, false, nullptr, ETeleportType::None);
+
+    // --- pahiye ghumao (local X aksh) ---
+    if (WheelComps.Num() > 0 && WheelRadius > 1.0f)
+    {
+        WheelAngle = FMath::Fmod(WheelAngle + FMath::RadiansToDegrees(Speed * DeltaSeconds / WheelRadius), 360.0f);
+        for (UStaticMeshComponent* W : WheelComps)
+        {
+            if (W) { W->SetRelativeRotation(FRotator(0.0f, 0.0f, -WheelAngle)); }
+        }
+    }
+
+    // --- awaaz: raftaar ke saath pitch/volume ---
+    if (EngineAudio->Sound)
+    {
+        const float Frac = FMath::Clamp(FMath::Abs(Speed) / FMath::Max(MaxSpeed, 1.0f), 0.0f, 1.0f);
+        const bool bWant = Rider && (bSoundWhenIdle || FMath::Abs(Speed) > 15.0f);
+        if (bWant && !EngineAudio->IsPlaying()) { EngineAudio->Play(); }
+        if (!bWant && EngineAudio->IsPlaying() && !Rider) { EngineAudio->FadeOut(0.5f, 0.0f); }
+        EngineAudio->SetPitchMultiplier(FMath::Lerp(IdlePitch, MaxPitch, Frac));
+        EngineAudio->SetVolumeMultiplier(bSoundWhenIdle ? FMath::Lerp(0.55f, 1.0f, Frac) : FMath::Clamp(Frac * 3.0f, 0.0f, 1.0f));
+    }
 }

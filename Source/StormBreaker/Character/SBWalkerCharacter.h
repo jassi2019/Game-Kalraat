@@ -12,12 +12,13 @@ class UInputAction;
 class UInputMappingContext;
 class UAnimSequence;
 class ASBRideable;
+class UPoseableMeshComponent;
 struct FInputActionValue;
 
 /**
  * Halka, khelne layak khiladi (third person).
  * Controls: WASD chalna, mouse dekhna, Space kudna, Shift daudna, E gaadi/bike mein baithna-utarna.
- * Model aur animation Bandit pack se (asset na mile to sirf capsule).
+ * Model aur animation "Man" pack se (UE4 mannequin skeleton). Female model aane par profile se chuna jaayega.
  */
 UCLASS()
 class STORMBREAKER_API ASBWalkerCharacter : public ACharacter
@@ -35,23 +36,58 @@ public:
     void SetRiding(ASBRideable* Vehicle);
     ASBRideable* GetRiding() const { return Riding; }
 
-    UPROPERTY(EditAnywhere, Category = "KAALRAAT|Look")
-    FSoftObjectPath BodyMesh = FSoftObjectPath(TEXT("/Game/Bandit/Skins/BanditNoGun.BanditNoGun"));
+    // ----- HUD ke liye (combat system aane tak simple values) -----
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "KAALRAAT|Stats")
+    float Health = 100.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "KAALRAAT|Stats")
+    float MaxHealth = 100.0f;
+
+    /** 0-100: energy drink / painkiller wala boost (BGMI jaisa). */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "KAALRAAT|Stats")
+    float Boost = 0.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "KAALRAAT|Stats")
+    int32 Kills = 0;
 
     UPROPERTY(EditAnywhere, Category = "KAALRAAT|Look")
-    FSoftObjectPath IdleAnim = FSoftObjectPath(TEXT("/Game/Bandit/Animations/ThirdPersonIdle.ThirdPersonIdle"));
+    FSoftObjectPath BodyMesh = FSoftObjectPath(TEXT("/Game/Man/Mesh/Full/SK_Man_Full_03.SK_Man_Full_03"));
+
+    /** Female model (khaali = male hi dikhega). Login mein Female chuna ho to ye lagta hai. */
+    UPROPERTY(EditAnywhere, Category = "KAALRAAT|Look")
+    FSoftObjectPath FemaleBodyMesh;
 
     UPROPERTY(EditAnywhere, Category = "KAALRAAT|Look")
-    FSoftObjectPath WalkAnim = FSoftObjectPath(TEXT("/Game/Bandit/Animations/ThirdPersonWalk.ThirdPersonWalk"));
+    FSoftObjectPath IdleAnim = FSoftObjectPath(TEXT("/Game/Man/Demo/Animations/ThirdPersonIdle.ThirdPersonIdle"));
 
     UPROPERTY(EditAnywhere, Category = "KAALRAAT|Look")
-    FSoftObjectPath RunAnim = FSoftObjectPath(TEXT("/Game/Bandit/Animations/ThirdPersonRun.ThirdPersonRun"));
+    FSoftObjectPath WalkAnim = FSoftObjectPath(TEXT("/Game/Man/Demo/Animations/ThirdPersonWalk.ThirdPersonWalk"));
+
+    UPROPERTY(EditAnywhere, Category = "KAALRAAT|Look")
+    FSoftObjectPath RunAnim = FSoftObjectPath(TEXT("/Game/Man/Demo/Animations/ThirdPersonRun.ThirdPersonRun"));
 
     UPROPERTY(EditAnywhere, Category = "KAALRAAT|Move")
-    float WalkSpeed = 260.0f;
+    float WalkSpeed = 190.0f;
 
     UPROPERTY(EditAnywhere, Category = "KAALRAAT|Move")
-    float RunSpeed = 620.0f;
+    float RunSpeed = 450.0f;
+
+    /** Gaadi par baithne ki mudra (degree, component space X-aksh ke ird-gird). Play mein badal kar dekh sakte hain. */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "KAALRAAT|Sit")
+    float SitThigh = 80.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "KAALRAAT|Sit")
+    float SitCalf = -85.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "KAALRAAT|Sit")
+    float SitUpperArm = 40.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "KAALRAAT|Sit")
+    float SitLowerArm = 20.0f;
+
+    /** Mudra dobara lagao (test ke liye). */
+    UFUNCTION(BlueprintCallable, Category = "KAALRAAT|Sit")
+    void ApplySitPose();
 
     /** Kitni door tak gaadi dhoondhe (cm). */
     UPROPERTY(EditAnywhere, Category = "KAALRAAT|Move")
@@ -109,6 +145,9 @@ private:
 
     UPROPERTY(Transient)
     TObjectPtr<ASBRideable> Riding = nullptr;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UPoseableMeshComponent> SitMesh = nullptr;
 
     bool bSprinting = false;
 };

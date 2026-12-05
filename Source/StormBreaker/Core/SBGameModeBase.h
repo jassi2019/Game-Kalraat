@@ -17,4 +17,6 @@ class STORMBREAKER_API ASBGameModeBase : public AGameModeBase
 
 public:
     ASBGameModeBase();
+
+    virtual void StartPlay() override;
 };

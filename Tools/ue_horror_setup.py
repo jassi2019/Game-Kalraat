@@ -8,7 +8,7 @@ for a in list(A.values()):
 moon = A["Sun_Dusk"]; lc = moon.light_component
 lc.set_intensity(3.2); lc.set_light_color(unreal.LinearColor(0.50, 0.63, 1.0))                 # thandi neeli chaandni
 moon.set_actor_rotation(unreal.Rotator(roll=0, pitch=-34, yaw=140), False)
-sl = A["SkyLight"].light_component; sl.set_intensity(1.1); sl.set_editor_property("lower_hemisphere_is_black", False); sl.set_lower_hemisphere_color(unreal.LinearColor(0.03, 0.04, 0.05, 1)); sl.recapture_sky()
+sl = A["SkyLight"].light_component; sl.set_editor_property("real_time_capture", False); sl.set_intensity(1.1); sl.set_editor_property("lower_hemisphere_is_black", False); sl.set_lower_hemisphere_color(unreal.LinearColor(0.03, 0.04, 0.05, 1)); sl.recapture_sky()
 fog = A["Fog_Kaalraat"].component
 fog.set_fog_density(0.045); fog.set_fog_height_falloff(0.10); fog.set_fog_max_opacity(0.97); fog.set_start_distance(250.0)
 fog.set_fog_inscattering_color(unreal.LinearColor(0.035, 0.055, 0.075)); A["Fog_Kaalraat"].set_actor_location(unreal.Vector(0, 0, 300), False, False)
@@ -28,14 +28,14 @@ def light(label, loc, color, intensity, radius):
     return a
 n = 0
 for lab, a in A.items():                                   # gaon: kuch gharon ke baramde mein peeli laalten, kuan par ek
-    if lab.startswith("KRV_Ghar_") and random.random() < 0.55:
+    if lab.startswith("KRV_Ghar_") and random.random() < 0.14:        # laalten wale ghar kam (lag fix)
         l = a.get_actor_location(); f = a.get_actor_forward_vector(); r = a.get_actor_right_vector()
         light("Laalten_" + lab[-2:], (l.x + r.x * 330, l.y + r.y * 330, l.z + 230), (1.0, 0.55, 0.2), 45.0, 900.0); n += 1
     elif lab == "KRV_Kuan": l = a.get_actor_location(); light("Kuan", (l.x, l.y, l.z + 260), (1.0, 0.5, 0.18), 60.0, 1300.0); n += 1
     elif lab == "KRV_ShivMurti": l = a.get_actor_location(); light("Mandir_Laal", (l.x - 500, l.y + 300, l.z + 350), (1.0, 0.12, 0.05), 90.0, 2600.0); n += 1
 L = json.load(open("C:/Unreal/Kaalraat/Assets/Map/Island_5km/Slice_1km_Layout.json"))
 for i, (x, y, r) in enumerate(L.get("swamps_cm", [])):      # daldal: neeche se aati bimaar hari chamak
-    for k in range(3):
+    for k in range(1):
         light(f"Daldal_{i}_{k}", (x + random.uniform(-0.5, 0.5) * r, y + random.uniform(-0.5, 0.5) * r, -250), (0.25, 1.0, 0.45), 30.0, 2200.0); n += 1
 for i, j in enumerate(L.get("jharne", [])): light(f"Jharna_{i + 1}", (j["x"], j["y"] + 1500, j["pool_cm"] + 400), (0.4, 0.7, 1.0), 60.0, 6000.0); n += 1
 print("horror lights", n, unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level())

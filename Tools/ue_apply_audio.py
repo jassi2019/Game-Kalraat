@@ -50,7 +50,7 @@ k = 0
 for a in eas.get_all_level_actors():
     lab = a.get_actor_label()
     if not lab.startswith("KRA_"): continue
-    sp = lab[4:].rsplit("_", 1)[0]; sp = "Kauwa" if sp.startswith("Kauwa") else sp
+    sp = lab[4:].rsplit("_", 1)[0]; sp = sp.split("_")[0] if sp.split("_")[0] in ("Kauwa", "Suar", "Bhediya") else ("Hiran_Maada" if sp == "Hiran_Ghat" else sp)
     if sp in VO and f"{VO[sp][0]}_1" in S:
         base, cnt, inner, fall, vol = VO[sp]; l = a.get_actor_location(); amb("Voice_" + lab[4:], f"{base}_{k % cnt + 1}", (l.x, l.y, l.z + 100), inner, fall, vol); k += 1
 print("ambient", n, "voices", k, "warnings", sorted(warn)[:4])
