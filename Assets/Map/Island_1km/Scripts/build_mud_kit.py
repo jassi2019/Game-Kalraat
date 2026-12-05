@@ -8,7 +8,8 @@ OUT = sys.argv[sys.argv.index("--") + 1]; os.makedirs(OUT, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 col = bpy.context.scene.collection
 COL = {"Wall_Mud": (0.45, 0.31, 0.2), "Wall_MudDark": (0.36, 0.25, 0.17), "Dado_Geru": (0.42, 0.13, 0.07), "Lime": (0.82, 0.8, 0.72), "Plinth": (0.33, 0.24, 0.17), "Wood": (0.23, 0.16, 0.1),
-       "Door": (0.16, 0.2, 0.2), "Roof_Thatch": (0.5, 0.42, 0.25), "Roof_Tile": (0.45, 0.2, 0.12), "Iron": (0.05, 0.04, 0.035), "Clay": (0.42, 0.2, 0.11), "Rope": (0.45, 0.38, 0.26), "Stone": (0.4, 0.4, 0.37), "Straw": (0.6, 0.5, 0.28)}
+       "Door": (0.16, 0.2, 0.2), "Roof_Thatch": (0.5, 0.42, 0.25), "Roof_Tile": (0.45, 0.2, 0.12), "Iron": (0.05, 0.04, 0.035), "Clay": (0.42, 0.2, 0.11), "Rope": (0.45, 0.38, 0.26), "Stone": (0.4, 0.4, 0.37), "Straw": (0.6, 0.5, 0.28),
+       "Mandir_Stone": (0.33, 0.31, 0.28), "Mandir_Dark": (0.2, 0.2, 0.19), "Mandir_Trim": (0.45, 0.4, 0.33), "Mandir_Brass": (0.6, 0.45, 0.15), "Mandir_Cloth": (0.8, 0.3, 0.05)}
 MATS = {}
 def M(n):
     if n not in MATS:
@@ -53,7 +54,7 @@ def finish(name):
     me = o.data; ca = me.color_attributes.new("Col", 'BYTE_COLOR', 'CORNER'); names = [m.name for m in me.materials]
     from mathutils import noise, Vector
     for poly in me.polygons:
-        mn = names[poly.material_index]; earth = mn.startswith(("Wall", "Dado", "Plinth", "Lime"))
+        mn = names[poly.material_index]; earth = mn.startswith(("Wall", "Dado", "Plinth", "Lime", "Mandir_Stone", "Mandir_Dark", "Mandir_Trim"))
         for li in poly.loop_indices:
             v = me.vertices[me.loops[li].vertex_index].co; n = noise.noise(Vector((v.x * 0.9, v.y * 0.9, v.z * 0.9))) * 0.5 + 0.5
             if earth: t = max(0.0, min(1.0, v.z / 1.3)); r = 0.5 + 0.38 * (t * t * (3 - 2 * t)) + 0.12 * n
@@ -173,3 +174,87 @@ import random
 for (px, py) in ((-2.2, -1.6), (2.2, -1.6), (-2.2, 1.6), (2.2, 1.6)): cyl(0.08, 2.0 if py < 0 else 2.6, (px + random.uniform(-0.1, 0.1), py, 0), "Wood", 8).rotation_euler.x = random.uniform(-0.05, 0.05)
 organic(mesh_obj("shed", [(-2.9, -2.3, 1.9), (2.9, -2.3, 1.9), (2.9, 2.3, 2.8), (-2.9, 2.3, 2.8)], [(0, 1, 2, 3)], "Roof_Thatch", 2.2, 0.3), 0, 3, 0.12, 0.04)
 organic(cube(1.6, 0.5, 0.45, (0, 1.2, 0), "Wall_MudDark", 1.2), 0.1, 2, 0.06); finish("SM_Mud_Shed")
+
+# ================================================================ INDIAN MANDIR (Nagara shaili) ================================================================
+def stone(o, amp=0.035, sub=1, bevel=0.05): return organic(o, bevel, sub, amp, 0.012)
+def ratha(w, d, hgt, loc, mat="Mandir_Stone", proj=0.82):
+    """Plus (+) aakar ka khand: beech ka chaukor + charon taraf ubhre hisse (mandir ki deewaron ki pehchaan)."""
+    stone(cube(w, d, hgt, loc, mat, 2.0)); stone(cube(w * proj * 0.55, d + w * 0.14, hgt, loc, mat, 2.0)); stone(cube(w + w * 0.14, d * proj * 0.55, hgt, loc, mat, 2.0))
+def shikhara(w, base_z, height, cx=0.0, cy=0.0, tiers=13):
+    """Ooncha, upar ki taraf gol jhukta shikhar + amalak + kalash."""
+    z = base_z
+    for i in range(tiers):
+        t = i / tiers; t1 = (i + 1) / tiers
+        ww = w * (1 - 0.80 * t ** 1.55); hh = height / tiers * (1.25 - 0.5 * t)
+        ratha(ww, ww, hh * 0.78, (cx, cy, z), "Mandir_Stone"); stone(cube(ww * 1.06, ww * 1.06, hh * 0.22, (cx, cy, z + hh * 0.78), "Mandir_Trim", 2.0), 0.02, 0)      # har tale ke beech patli patti
+        z += hh
+    r = w * 0.2
+    cyl(r * 0.75, r * 0.35, (cx, cy, z), "Mandir_Dark", 12)
+    a = cyl(r * 1.25, r * 0.7, (cx, cy, z + r * 0.35), "Mandir_Trim", 24, 1.0, r * 1.05)                                                                          # amalak (dhaaridar chakri)
+    m = a.modifiers.new('w', 'WAVE') if False else None
+    for k in range(12):
+        an = 2 * math.pi * k / 12; sphere(r * 0.2, (cx + math.cos(an) * r * 1.2, cy + math.sin(an) * r * 1.2, z + r * 0.7), "Mandir_Trim", 1.6)
+    zz = z + r * 1.05
+    sphere(r * 0.5, (cx, cy, zz + r * 0.35), "Mandir_Brass", 0.9); cyl(r * 0.2, r * 0.3, (cx, cy, zz + r * 0.75), "Mandir_Brass", 10); sphere(r * 0.26, (cx, cy, zz + r * 1.2), "Mandir_Brass"); cyl(r * 0.1, r * 0.7, (cx, cy, zz + r * 1.35), "Mandir_Brass", 8, 1.0, 0.01)
+    return zz + r * 2.05
+def pillar(x, y, z, h, r=0.28):
+    stone(cube(r * 3.0, r * 3.0, h * 0.14, (x, y, z), "Mandir_Trim", 1.0), 0.02, 0); cyl(r * 1.15, h * 0.2, (x, y, z + h * 0.14), "Mandir_Stone", 8)
+    cyl(r, h * 0.46, (x, y, z + h * 0.34), "Mandir_Stone", 16); cyl(r * 1.3, h * 0.08, (x, y, z + h * 0.80), "Mandir_Trim", 8, 1.0, r * 0.95)
+    stone(cube(r * 3.4, r * 3.4, h * 0.12, (x, y, z + h * 0.88), "Mandir_Trim", 1.0), 0.02, 0)
+def stepped_roof(w, d, z, tiers=5, step=0.42):
+    for i in range(tiers):
+        f = 1 - i / (tiers + 0.6); stone(cube(w * f, d * f, step, (0, 0, z + i * step), "Mandir_Stone" if i % 2 == 0 else "Mandir_Trim", 2.0), 0.03, 0)
+    return z + tiers * step
+def stairs(w, n, top_z, y0, rise=0.24, run=0.38, x=0.0):
+    for i in range(n): stone(cube(w, run * (n - i) , rise, (x, y0 - run * (n - i) / 2, top_z - (i + 1) * rise), "Mandir_Trim", 1.5), 0.02, 0)
+
+# ---- Mukhya mandir: jagati (chabutra) + mandap (khambe) + garbh-grih + shikhar. Saamna -Y.
+J = 2.4                                                              # chabutre ki oonchai
+stone(cube(17.0, 27.0, J * 0.45, (0, 1.5, -0.15), "Mandir_Dark", 2.4), 0.06, 1, 0.12); stone(cube(15.6, 25.6, J * 0.3, (0, 1.5, J * 0.45 - 0.15), "Mandir_Stone", 2.4), 0.05, 1, 0.1)
+stone(cube(16.2, 26.2, J * 0.25 + 0.15, (0, 1.5, J * 0.75 - 0.15), "Mandir_Trim", 2.4), 0.04, 1, 0.08)
+stairs(6.0, 10, J, -11.6)                                           # saamne ki chaudi seedhiyan
+for sx in (-3.6, 3.6): stone(cube(1.0, 4.4, J + 0.5, (sx, -13.6, -0.15), "Mandir_Stone", 1.6), 0.04, 1, 0.1); sphere(0.5, (sx, -15.2, J + 0.75), "Mandir_Trim")
+PH = 4.6
+for py in (-9.0, -5.2, -1.4):                                       # mandap ke khambe (3 qataar x 4)
+    for px in (-5.2, -1.8, 1.8, 5.2): pillar(px, py, J, PH)
+stone(cube(12.6, 10.4, 0.5, (0, -5.2, J + PH), "Mandir_Trim", 2.0), 0.03, 0); top = stepped_roof(12.0, 9.8, J + PH + 0.5, 6, 0.5)
+sphere(0.55, (0, -5.2, top + 0.3), "Mandir_Brass", 0.9); cyl(0.12, 0.9, (0, -5.2, top + 0.6), "Mandir_Brass", 8, 1.0, 0.01)
+# antaraal + garbh-grih
+ratha(8.2, 5.0, PH + 0.6, (0, 2.4, J), "Mandir_Stone"); cube(2.4, 0.5, 3.6, (0, -0.2, J), "Mandir_Dark", 1.0); cube(3.0, 0.4, 0.5, (0, -0.25, J + 3.6), "Mandir_Trim", 1.0)       # andhera dwaar
+ratha(10.0, 10.0, PH + 1.6, (0, 8.6, J), "Mandir_Stone")
+for nx in (-5.4, 5.4): cube(0.5, 1.6, 2.2, (nx, 8.6, J + 1.4), "Mandir_Dark", 1.0); cube(0.6, 2.0, 0.3, (nx, 8.6, J + 3.6), "Mandir_Trim", 1.0)                                # bagal ke aale
+cube(1.6, 0.5, 2.2, (0, 13.9, J + 1.4), "Mandir_Dark", 1.0)
+stone(cube(10.8, 10.8, 0.5, (0, 8.6, J + PH + 1.6), "Mandir_Trim", 2.0), 0.03, 0)
+tz = shikhara(9.6, J + PH + 2.1, 17.5, 0, 8.6)
+for (cx_, cy_) in ((-3.9, 4.7), (3.9, 4.7), (-3.9, 12.5), (3.9, 12.5)): shikhara(2.6, J + PH + 2.1, 6.0, cx_, cy_, 7)                                                           # kone ke chhote shikhar (urushringa)
+cyl(0.05, 3.2, (0.4, 8.6, tz - 0.6), "Mandir_Dark", 6); mesh_obj("flag", [(0.4, 8.6, tz + 2.5), (2.4, 8.6, tz + 2.0), (0.4, 8.6, tz + 1.5)], [(0, 1, 2)], "Mandir_Cloth", 1.0)    # dhwaj
+finish("SM_Mandir_Main")
+# ---- Chhota mandir (deori)
+stone(cube(4.6, 4.6, 0.9, (0, 0, -0.15), "Mandir_Dark", 2.0), 0.05, 1, 0.08); stone(cube(4.0, 4.0, 0.3, (0, 0, 0.75), "Mandir_Trim", 2.0), 0.03, 0); stairs(1.8, 4, 1.05, -2.0)
+ratha(3.2, 3.2, 2.6, (0, 0, 1.05), "Mandir_Stone"); cube(1.0, 0.4, 1.9, (0, -1.5, 1.05), "Mandir_Dark", 1.0); stone(cube(3.6, 3.6, 0.3, (0, 0, 3.65), "Mandir_Trim", 2.0), 0.03, 0)
+shikhara(3.0, 3.95, 5.2, 0, 0, 8); finish("SM_Mandir_Shrine")
+# ---- Toran-dwaar
+for sx in (-3.4, 3.4): stone(cube(1.9, 1.9, 0.8, (sx, 0, -0.1), "Mandir_Dark", 1.6), 0.04, 1, 0.08); pillar(sx, 0, 0.7, 6.4, 0.42)
+stone(cube(9.6, 1.5, 0.7, (0, 0, 7.1), "Mandir_Trim", 2.0), 0.03, 0); stone(cube(8.4, 1.2, 0.6, (0, 0, 7.8), "Mandir_Stone", 2.0), 0.03, 0); stone(cube(10.4, 1.7, 0.4, (0, 0, 8.4), "Mandir_Trim", 2.0), 0.03, 0)
+for sx in (-2.4, 0, 2.4): shikhara(1.5, 8.8, 2.6 if sx else 3.4, sx, 0, 5)
+for k in range(7): cyl(0.16, 0.34, (-2.4 + k * 0.8, 0, 6.5), "Mandir_Brass", 10, 1.0, 0.06)                                                                                    # latakti ghantiyan
+finish("SM_Mandir_Torana")
+# ---- Deep-stambh (diyon ka khamba)
+stone(cube(2.2, 2.2, 0.7, (0, 0, -0.1), "Mandir_Dark", 1.6), 0.04, 1, 0.08); cyl(0.5, 9.0, (0, 0, 0.6), "Mandir_Stone", 12, 1.5, 0.24)
+for k in range(8):
+    zz = 1.6 + k * 0.95; rr = 0.5 - 0.26 * k / 8
+    for an in range(4): a_ = an * math.pi / 2 + (k % 2) * math.pi / 4; cube(0.5, 0.16, 0.08, (math.cos(a_) * (rr + 0.25), math.sin(a_) * (rr + 0.25), zz), "Mandir_Trim", 0.6, a_)
+sphere(0.34, (0, 0, 9.8), "Mandir_Brass"); finish("SM_Mandir_Deepstambh")
+# ---- Parkota (8 m ka khand) upar kangure ke saath
+stone(taper_box(8.2, 0.9, 3.0, (0, 0, -0.2), "Mandir_Stone", 0.15), 0.1, 2, 0.1); stone(cube(8.4, 1.15, 0.3, (0, 0, 2.8), "Mandir_Trim", 2.0), 0.03, 0)
+for k in range(6): stone(cube(0.7, 0.9, 0.55, (-3.5 + k * 1.4, 0, 3.1), "Mandir_Stone", 1.0), 0.05, 1, 0.04)
+finish("SM_Mandir_Wall_8m")
+# ---- Patthar ka farsh (12 m), toota khamba, nandi ka chabutra, bali-vedi
+stone(cube(12.0, 12.0, 0.4, (0, 0, -0.3), "Mandir_Trim", 2.4), 0.03, 2, 0.05); finish("SM_Mandir_Floor_12m")
+pillar(0, 0, 0, 3.2, 0.34); finish("SM_Mandir_Pillar")
+stone(cube(3.4, 4.6, 0.9, (0, 0, -0.1), "Mandir_Dark", 1.8), 0.05, 1, 0.08); stone(cube(2.8, 4.0, 0.3, (0, 0, 0.8), "Mandir_Trim", 1.8), 0.03, 0)
+for (px, py) in ((-1.1, -1.6), (1.1, -1.6), (-1.1, 1.6), (1.1, 1.6)): pillar(px, py, 1.1, 2.4, 0.16)
+stepped_roof(3.4, 4.6, 3.5, 3, 0.3); stone(cube(1.4, 2.4, 1.1, (0, 0, 1.1), "Mandir_Dark", 1.2), 0.25, 2, 0.1); sphere(0.5, (0, -1.3, 1.9), "Mandir_Dark", 0.9)                 # baitha hua nandi (saada aakar)
+finish("SM_Mandir_Nandi")
+stone(cube(7.2, 7.2, 1.4, (0, 0, -0.15), "Mandir_Dark", 2.0), 0.06, 1, 0.1); stone(cube(6.2, 6.2, 0.4, (0, 0, 1.25), "Mandir_Trim", 2.0), 0.03, 0); stairs(2.6, 6, 1.65, -3.1)
+finish("SM_Mandir_Peeth")

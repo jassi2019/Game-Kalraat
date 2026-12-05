@@ -2,7 +2,7 @@
 import os
 mel = unreal.MaterialEditingLibrary; at = unreal.AssetToolsHelpers.get_asset_tools(); ar = unreal.AssetRegistryHelpers.get_asset_registry(); eal = unreal.EditorAssetLibrary
 R = "/Game/Environment/MudVillage"; PH = "C:/Unreal/Kaalraat/Assets/ThirdParty/PolyHaven/Textures"; KIT = "C:/Unreal/Kaalraat/Saved/MudKit"
-TEX = ["clay_plaster", "rough_plaster_broken", "weathered_brown_planks", "old_planks_02", "thatch_roof_angled", "clay_roof_tiles_02", "mossy_stone_wall", "clay_floor_001", "brown_mud_03"]
+TEX = ["clay_plaster", "rough_plaster_broken", "weathered_brown_planks", "old_planks_02", "thatch_roof_angled", "clay_roof_tiles_02", "mossy_stone_wall", "clay_floor_001", "brown_mud_03", "large_sandstone_blocks"]
 tasks = []
 for t in TEX:
     for suf in ("diff", "nor_gl"):
@@ -38,7 +38,9 @@ SLOT = {  # slot: texture, tint, desaturate, roughness
  "Lime": ("clay_plaster", (0.78, 0.72, 0.6), 0.85, 0.97), "Plinth": ("brown_mud_03", (0.75, 0.6, 0.46), 0.5, 0.95), "Wood": ("weathered_brown_planks", (0.7, 0.6, 0.5), 0.2, 0.8),
  "Door": ("old_planks_02", (0.55, 0.62, 0.6), 0.3, 0.75), "Roof_Thatch": ("thatch_roof_angled", (0.85, 0.78, 0.6), 0.2, 0.95), "Roof_Tile": ("clay_roof_tiles_02", (0.36, 0.27, 0.23), 0.75, 0.9),
  "Iron": ("old_planks_02", (0.08, 0.07, 0.06), 1.0, 0.6), "Clay": ("clay_floor_001", (0.50, 0.24, 0.15), 0.7, 0.7), "Rope": ("thatch_roof_angled", (1.0, 0.92, 0.72), 0.6, 0.95),
- "Stone": ("mossy_stone_wall", (0.85, 0.85, 0.82), 0.2, 0.9), "Straw": ("thatch_roof_angled", (1.1, 0.95, 0.6), 0.3, 0.95)}
+ "Stone": ("mossy_stone_wall", (0.85, 0.85, 0.82), 0.2, 0.9), "Straw": ("thatch_roof_angled", (1.1, 0.95, 0.6), 0.3, 0.95),
+ "Mandir_Stone": ("large_sandstone_blocks", (0.50, 0.47, 0.42), 0.65, 0.92), "Mandir_Dark": ("mossy_stone_wall", (0.30, 0.32, 0.29), 0.5, 0.95), "Mandir_Trim": ("large_sandstone_blocks", (0.66, 0.60, 0.50), 0.55, 0.9),
+ "Mandir_Brass": ("old_planks_02", (0.95, 0.62, 0.16), 1.0, 0.45), "Mandir_Cloth": ("clay_plaster", (1.1, 0.35, 0.05), 1.0, 0.9)}
 MI = {}
 for slot, (tex, tint, des, rough) in SLOT.items():
     p = f"{R}/Materials/MI_Mud_{slot}"
