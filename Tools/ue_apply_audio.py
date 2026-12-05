@@ -29,17 +29,19 @@ def amb(label, snd, loc, inner, falloff, vol, spatial=True):
             c.set_editor_property("attenuation_overrides", st)
     except Exception as e: warn.add(str(e))
     return a
-L = json.load(open("C:/Unreal/Kaalraat/Assets/Map/Island_1km/Slice_1km_Layout.json")); n = 0
-jx, jy = L["poi_cm"]["Jharna"]; amb("Jharna", "A_Jharna", (jx, jy - 2500, L["pool_level_cm"] + 1500), 1800, 14000, 1.0); n += 1
-for i, p in enumerate(L["river_cm"][6::9]): amb(f"Nadi_{i:02d}", "A_Nadi", (p[0], p[1], p[2] + 100), 700, 4500, 0.6); n += 1
+L = json.load(open("C:/Unreal/Kaalraat/Assets/Map/Island_5km/Slice_1km_Layout.json")); n = 0
+for i, j in enumerate(L.get("jharne") or [{"x": L["poi_cm"]["Jharna"][0], "y": L["poi_cm"]["Jharna"][1], "pool_cm": L["pool_level_cm"]}]): amb(f"Jharna_{i + 1}", "A_Jharna", (j["x"], j["y"] - 2500, j["pool_cm"] + 1500), 2500, 22000, 1.0); n += 1
+for ri, rv in enumerate(L.get("rivers_cm") or [L["river_cm"]]):
+    for i, p in enumerate(rv[6::10]): amb(f"Nadi_{ri + 1}_{i:02d}", "A_Nadi", (p[0], p[1], p[2] + 100), 900, 6000, 0.6); n += 1
 for i, p in enumerate(json.load(open("C:/Unreal/Kaalraat/Saved/sea_points.json"))): amb(f"Samundar_{i:02d}", "A_Samundar", p, 4000, 16000, 0.7); n += 1
 NIGHT = os.environ.get("KR_NIGHT", "1") == "1"            # horror: raat ka mahaul
 amb("Mahaul", "A_Raat" if NIGHT else "A_Jungle", (0, 0, 3000), 0, 0, 0.45 if NIGHT else 0.35, False); n += 1
 for i, (sx, sy, sr) in enumerate(L.get("swamps_cm", [])): amb(f"Daldal_{i}", "A_Daldal", (sx, sy, -200), sr * 0.5, 9000, 0.8); n += 1
 import random; random.seed(5)
 for i in range(7):                                         # jungle mein idhar-udhar ullu
-    if "P_Ullu_1" in S: amb(f"Ullu_{i}", f"P_Ullu_{i % 3 + 1}", (random.uniform(-45000, 45000), random.uniform(-45000, 45000), 2500), 1500, 26000, 0.7); n += 1
-gx, gy = L["poi_cm"]["PuranaGaon"]; amb("Gaon", "A_Gaon", (gx, gy, 600), 5000, 7000, 0.6); n += 1
+    if "P_Ullu_1" in S: amb(f"Ullu_{i}", f"P_Ullu_{i % 3 + 1}", (random.uniform(-150000, 150000), random.uniform(-20000, 190000), 4000), 2500, 40000, 0.7); n += 1
+gx, gy = L["poi_cm"]["PuranaGaon"]; amb("Gaon", "A_Gaon", (gx, gy, 900), 9000, 9000, 0.6); n += 1
+for vi, v in enumerate(L.get("villages_cm", [])[1:]): amb(f"Gaon_{vi + 2}", "A_Gaon", (v[1], v[2], 900), v[3] * 0.7, 9000, 0.6); n += 1
 if "P_Kutta_1" in S: amb("Gaon_Kutta", "P_Kutta_1", (gx + 5500, gy - 3000, 300), 800, 22000, 0.6); n += 1
 VO = {"Sher": ("V_Sher", 3, 800, 32000, 1.0), "Sherni": ("V_Sher", 3, 800, 26000, 0.8), "Bhediya": ("V_Bhediya", 3, 600, 28000, 0.9), "Kauwa": ("V_Kauwa", 3, 300, 7000, 0.8), "Haathi": ("V_Haathi", 2, 800, 30000, 1.0), "Magarmach": ("V_Magarmach", 2, 500, 12000, 0.9),
       "Hiran_Maada": ("V_Hiran", 3, 400, 12000, 0.7), "Hiran_Nar": ("V_Hiran", 3, 400, 14000, 0.8), "Lomdi": ("V_Lomdi", 2, 300, 10000, 0.7), "Zebra": ("V_Zebra", 2, 400, 12000, 0.7),
@@ -48,7 +50,7 @@ k = 0
 for a in eas.get_all_level_actors():
     lab = a.get_actor_label()
     if not lab.startswith("KRA_"): continue
-    sp = lab[4:].rsplit("_", 1)[0]
+    sp = lab[4:].rsplit("_", 1)[0]; sp = "Kauwa" if sp.startswith("Kauwa") else sp
     if sp in VO and f"{VO[sp][0]}_1" in S:
         base, cnt, inner, fall, vol = VO[sp]; l = a.get_actor_location(); amb("Voice_" + lab[4:], f"{base}_{k % cnt + 1}", (l.x, l.y, l.z + 100), inner, fall, vol); k += 1
 print("ambient", n, "voices", k, "warnings", sorted(warn)[:4])

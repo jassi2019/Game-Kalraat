@@ -6,7 +6,7 @@ LAYERS = [("Grass","sparse_grass",(0.62,0.95,0.34)),("Forest","forest_ground_04"
           ("Swamp","brown_mud_leaves_01",(0.45,0.55,0.32))]
 mel.delete_all_material_expressions(mat)
 coords = mel.create_material_expression(mat, unreal.MaterialExpressionLandscapeLayerCoords, -1400, 0)
-coords.set_editor_property("mapping_scale", 6.0)
+coords.set_editor_property("mapping_scale", 2.0)      # 5 km map: 1 quad = 3.3 m -> texture har ~6.6 m par dohraye
 def blend(y):
     b = mel.create_material_expression(mat, unreal.MaterialExpressionLandscapeLayerBlend, -250, y)
     arr = []

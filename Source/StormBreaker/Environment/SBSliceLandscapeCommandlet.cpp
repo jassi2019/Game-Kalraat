@@ -273,10 +273,12 @@ int32 USBSliceLandscapeCommandlet::Main(const FString& Params)
     SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 
     // Heightmap pixel (504,504) sits at world origin; 1 px = 1 m.
-    const double Half = (SliceSize - 1) * 0.5 * 100.0;
+    float XYScale = 100.0f, ZScale = 100.0f;      // -Scale=330 -ZScale=400  => 1 px = 3.3 m, oonchai +-1024 m
+    FParse::Value(*Params, TEXT("Scale="), XYScale); FParse::Value(*Params, TEXT("ZScale="), ZScale);
+    const double Half = (SliceSize - 1) * 0.5 * XYScale;
     ALandscape* Landscape = World->SpawnActor<ALandscape>(FVector(-Half, -Half, 0.0), FRotator::ZeroRotator, SP);
     Landscape->LandscapeMaterial = LandMat;
-    Landscape->SetActorRelativeScale3D(FVector(100.0, 100.0, 100.0));
+    Landscape->SetActorRelativeScale3D(FVector(XYScale, XYScale, ZScale));
     Landscape->StaticLightingLOD = 0;
 
     TMap<FGuid, TArray<uint16>> HeightPerLayer;
@@ -362,8 +364,8 @@ int32 USBSliceLandscapeCommandlet::Main(const FString& Params)
     {
         int32 StartX = -200, StartY = 0;   // metres; -StartX= -StartY= se badla ja sakta hai
         FParse::Value(*Params, TEXT("StartX="), StartX); FParse::Value(*Params, TEXT("StartY="), StartY);
-        const int32 Px = SliceSize / 2 + StartX, Py = SliceSize / 2 + StartY;
-        const float HeightM = (float(((const uint16*)HeightBytes.GetData())[Py * SliceSize + Px]) - 32768.0f) / 128.0f;
+        const int32 Px = SliceSize / 2 + FMath::RoundToInt32(StartX * 100.0f / XYScale), Py = SliceSize / 2 + FMath::RoundToInt32(StartY * 100.0f / XYScale);
+        const float HeightM = (float(((const uint16*)HeightBytes.GetData())[Py * SliceSize + Px]) - 32768.0f) / 128.0f * (ZScale / 100.0f);
         APlayerStart* PS = World->SpawnActor<APlayerStart>(FVector(StartX * 100.0, StartY * 100.0, HeightM * 100.0 + 150.0), FRotator(0, 0, 0), SP);
         if (PS) { PS->SetActorLabel(TEXT("PlayerStart_PuranaGaon")); }
         UE_LOG(LogTemp, Log, TEXT("  PlayerStart ground height: %.1f m"), HeightM);

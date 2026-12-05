@@ -1,8 +1,9 @@
 # Editor ke andar (bridge se): nadi ka paani aur jharna import karke rakhta hai.
 mel = unreal.MaterialEditingLibrary; at = unreal.AssetToolsHelpers.get_asset_tools()
 eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem); ar = unreal.AssetRegistryHelpers.get_asset_registry()
-tasks = []
-for n in ("SM_KR_Nadi", "SM_KR_Jharna"):
+import json
+WJ = json.load(open("C:/Unreal/Kaalraat/Saved/Water/water.json")); tasks = []
+for n in WJ["rivers"]:
     t = unreal.AssetImportTask(); t.set_editor_property("filename", f"C:/Unreal/Kaalraat/Saved/Water/{n}.obj"); t.set_editor_property("destination_path", "/Game/Environment/Slice1km/Water/" + n)
     t.set_editor_property("automated", True); t.set_editor_property("replace_existing", True); t.set_editor_property("save", True); tasks.append(t)
 at.import_asset_tasks(tasks)
@@ -32,12 +33,26 @@ def flow_mat(name, color, speed, rough, emis, tile):
 river = flow_mat("M_KR_River", (0.012, 0.035, 0.032), -0.12, 0.18, (0.0, 0.06), (1.0, 2.0))       # gehra, dheere behta
 fall = flow_mat("M_KR_Waterfall", (0.42, 0.55, 0.60), -0.9, 0.3, (0.03, 0.9), (1.0, 3.0))          # safed jhaag, tez girta
 for a in eas.get_all_level_actors():
-    if a.get_actor_label() in ("KRW_Jharna", "KRW_Nadi"): eas.destroy_actor(a)
-for n, mat, lab in (("SM_KR_Nadi", river, "KRW_Nadi"), ("SM_KR_Jharna", fall, "KRW_Jharna")):
+    if a.get_actor_label().startswith("KRW_"): eas.destroy_actor(a)
+for n in WJ["rivers"]:
     mesh = [a.get_asset() for a in ar.get_assets_by_path("/Game/Environment/Slice1km/Water/" + n, recursive=True) if str(a.asset_class_path.asset_name) == "StaticMesh"][0]
-    mesh.set_material(0, mat); unreal.EditorAssetLibrary.save_loaded_asset(mesh)
-    a = eas.spawn_actor_from_object(mesh, unreal.Vector(0, 0, 0)); a.set_actor_label(lab); a.set_folder_path("Water")
-    a.set_actor_scale3d(unreal.Vector(1, -1, 1))   # OBJ import Y ko ulta kar deta hai
+    mesh.set_material(0, river); unreal.EditorAssetLibrary.save_loaded_asset(mesh)
+    a = eas.spawn_actor_from_object(mesh, unreal.Vector(0, 0, 0)); a.set_actor_label("KRW_" + n[6:]); a.set_folder_path("Water"); a.set_actor_scale3d(unreal.Vector(1, -1, 1))   # OBJ import Y ko ulta kar deta hai
     a.static_mesh_component.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION); a.static_mesh_component.set_cast_shadow(False)
-    o, e = a.get_actor_bounds(False); print(lab, "min", [round(o.x - e.x), round(o.y - e.y), round(o.z - e.z)], "max", [round(o.x + e.x), round(o.y + e.y), round(o.z + e.z)])
+plane = unreal.load_asset("/Engine/BasicShapes/Plane"); water = unreal.load_asset("/Game/Environment/Slice1km/Materials/M_Slice_Water")
+heng = [a.get_asset() for a in ar.get_assets_by_path("/Game/Fab/Hengifoss_waterfall", recursive=True) if str(a.asset_class_path.asset_name) == "StaticMesh"]
+for a in ar.get_assets_by_path("/Game/Fab/Hengifoss_waterfall", recursive=True):       # 8k textures -> 2k (Intel GPU ke liye)
+    if str(a.asset_class_path.asset_name) == "Texture2D":
+        t = a.get_asset()
+        if t.get_editor_property("lod_bias") < 2: t.set_editor_property("lod_bias", 2); unreal.EditorAssetLibrary.save_loaded_asset(t)
+HS = float(__import__("os").environ.get("KR_HENG_SCALE", "13")); HYAW = float(__import__("os").environ.get("KR_HENG_YAW", "0"))
+for i, j in enumerate(WJ["jharne"]):
+    p = eas.spawn_actor_from_object(plane, unreal.Vector(j["x"], j["y"], j["pool_cm"])); p.set_actor_label(f"KRW_Kund_{i + 1}"); p.set_folder_path("Water")
+    p.set_actor_scale3d(unreal.Vector(110, 110, 1)); p.static_mesh_component.set_material(0, water); p.static_mesh_component.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+    if heng:                                                                              # asli jharne ka scan: kund ke us taraf jidhar pahad ki chattan hai
+        sd = j.get("side", 0); ox, oy = (sd * 6200, 0) if sd else (0, -5200); yaw = HYAW + (90 * sd if sd else 0)
+        w = eas.spawn_actor_from_object(heng[0], unreal.Vector(j["x"] + ox, j["y"] + oy, j["pool_cm"]), unreal.Rotator(roll=0, pitch=0, yaw=yaw)); w.set_actor_label(f"KRW_Jharna_{i + 1}"); w.set_folder_path("Water")
+        w.set_actor_scale3d(unreal.Vector(HS, HS, HS)); o, e = w.get_actor_bounds(False)
+        w.add_actor_world_offset(unreal.Vector(j["x"] + ox - o.x, j["y"] + oy - o.y, j["pool_cm"] - 300 - (o.z - e.z)), False, False)
+        o, e = w.get_actor_bounds(False); print("jharna", i + 1, "size m", [round(e.x / 50), round(e.y / 50), round(e.z / 50)], "top m", round((o.z + e.z) / 100), "chattan top m", round(j["top_cm"] / 100))
 print(unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level())

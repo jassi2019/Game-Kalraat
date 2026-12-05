@@ -4,7 +4,7 @@ Run: python Tools/ue_make_scatter.py   phir editor mein Tools/ue_apply_scatter.p
 import os, json, numpy as np
 from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = os.path.join(ROOT, "Assets", "Map", os.environ.get("KR_MAP", "Island_1km"))
+SRC = os.path.join(ROOT, "Assets", "Map", os.environ.get("KR_MAP", "Island_5km"))
 N = int(np.load(os.path.join(SRC, "height_m.npy"), mmap_mode="r").shape[0]); H = N // 2
 h = np.load(os.path.join(SRC, "height_m.npy")).astype(np.float32)
 W = {n: np.asarray(Image.open(os.path.join(SRC, "Layers", f"Slice_1km_{n}.png")).convert("L")).astype(np.float32) / 255 for n in
@@ -16,6 +16,7 @@ def mp(pack, name): return f"{P}{pack}/{pack}/StaticMeshes/{name}"
 
 def sample(density, count_hint):
     """density: (N,N) array instances per m2. Rejection-sample continuous positions."""
+    density = density * SM * SM * KD                 # prati m2 -> prati pixel
     dmax = float(density.max()); out = []
     if dmax <= 0: return np.zeros((0, 2))
     tries = int(N * N * dmax * 1.05) + 10
@@ -30,18 +31,22 @@ def height_at(p):
 dry = (h > -3.3).astype(np.float32)                       # paani ke upar
 open_ = np.clip(1 - 2.5 * (W["Dirt"] + W["Mud"]), 0, 1)   # raste / khet / gaon ka aangan khali
 ys, xs = np.mgrid[0:N, 0:N]
-def away(cx, cy, r): return np.clip((np.hypot(xs - (cx + H), ys - (cy + H)) - r) / 15, 0, 1)
+_L = json.load(open(os.path.join(SRC, "Slice_1km_Layout.json"))); SM = float(_L.get("metres_per_px", 1.0))      # 1 px kitne metre
+KD = float(os.environ.get("KR_DENSITY", "1.0" if SM < 2 else "0.2"))                                             # bade map par ghanapan kam
+XM, YM = (xs - H) * SM, (ys - H) * SM
+def away(cx, cy, r): return np.clip((np.hypot(XM - cx, YM - cy) - r) / 15, 0, 1)
 _poi = {k: (v[0] / 100, v[1] / 100) for k, v in json.load(open(os.path.join(SRC, "Slice_1km_Layout.json")))["poi_cm"].items()}
-clear = away(*_poi["PuranaGaon"], 62) * away(*_poi["MandirHill"], 60) * away(*_poi["EscapeGhat"], 30)   # gaon, mandir, ghat ke beech jagah
+clear = away(*_poi["MandirHill"], 60) * away(*_poi["EscapeGhat"], 30)
+for _v in (_L.get("villages_cm") or [["PuranaGaon", _poi["PuranaGaon"][0] * 100, _poi["PuranaGaon"][1] * 100, 6200]]): clear = clear * away(_v[1] / 100, _v[2] / 100, _v[3] / 100 + 8)   # gaon, mandir, ghat ke beech jagah
 if "Jharna" in _poi: clear = clear * away(*_poi["Jharna"], 36)
 # nadi ke paani mein kuch na uge
-_riv = json.load(open(os.path.join(SRC, "Slice_1km_Layout.json"))).get("river_cm")
-if _riv:
-    _d = np.full((N, N), 1e9, np.float32); _pts = [(p[0] / 100 + H, p[1] / 100 + H) for p in _riv]
+if "Jharna2" in _poi: clear = clear * away(*_poi["Jharna2"], 36)
+for _riv in (_L.get("rivers_cm") or ([_L["river_cm"]] if _L.get("river_cm") else [])):
+    _d = np.full((N, N), 1e9, np.float32); _pts = [(p[0] / 100, p[1] / 100) for p in _riv]
     for _i, ((x0, y0), (x1, y1)) in enumerate(zip(_pts[:-1], _pts[1:])):
-        vx, vy = x1 - x0, y1 - y0; t = np.clip(((xs - x0) * vx + (ys - y0) * vy) / (vx * vx + vy * vy + 1e-6), 0, 1)
-        _d = np.minimum(_d, np.hypot(xs - (x0 + t * vx), ys - (y0 + t * vy)) - (6 + 7 * _i / len(_pts)))
-    clear = clear * np.clip((_d - 2.5) / 4, 0, 1)
+        vx, vy = x1 - x0, y1 - y0; t = np.clip(((XM - x0) * vx + (YM - y0) * vy) / (vx * vx + vy * vy + 1e-6), 0, 1)
+        _d = np.minimum(_d, np.hypot(XM - (x0 + t * vx), YM - (y0 + t * vy)) - (8 + 12 * _i / len(_pts)))
+    clear = clear * np.clip((_d - 2.5) / 6, 0, 1)
 
 SPECS = [  # name, meshes, density map, scale range, sink cm, cull (cm), collide
     ("rocks_big", [mp("rock_moss_set_01", f"rock_moss_set_01_rock0{i}") for i in range(1, 7)],
@@ -71,11 +76,11 @@ SPECS = [  # name, meshes, density map, scale range, sink cm, cull (cm), collide
 ]
 out = {"groups": []}; total = 0
 for name, meshes, dens, (s0, s1), sink, cull, collide in SPECS:
-    p = sample(dens, 0); z = height_at(p)
+    p = sample(dens * (1.0 if (SM < 2 or collide or name.startswith("trees")) else 0.3), 0); z = height_at(p)       # bade map par chhote paudhe aur kam
     idx = rng.integers(0, len(meshes), len(p)); yaw = rng.uniform(0, 360, len(p)); sc = rng.uniform(s0, s1, len(p))
     for mi, m in enumerate(meshes):
         k = idx == mi
-        inst = np.stack([(p[k, 0] - H) * 100, (p[k, 1] - H) * 100, z[k] * 100 - sink * sc[k], yaw[k], sc[k]], 1)
+        inst = np.stack([(p[k, 0] - H) * 100 * SM, (p[k, 1] - H) * 100 * SM, z[k] * 100 - sink * sc[k], yaw[k], sc[k]], 1)
         out["groups"].append({"group": name, "mesh": m, "cull": cull, "collide": collide, "inst": np.round(inst, 1).tolist()})
     total += len(p); print(f"{name:12s} {len(p):6d}")
 json.dump(out, open(os.path.join(ROOT, "Saved", "scatter.json"), "w"))

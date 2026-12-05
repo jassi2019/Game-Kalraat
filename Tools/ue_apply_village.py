@@ -2,7 +2,7 @@
 import json, os
 les = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
 eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
-if not any(a.get_actor_label() == "Landscape_Slice1km" for a in eas.get_all_level_actors()): print("load", les.load_level("/Game/Maps/Island_1km/L_Island_1km"))
+if not any(a.get_actor_label() == "Landscape_Slice1km" for a in eas.get_all_level_actors()): print("load", les.load_level("/Game/Maps/Island_5km/L_Island_5km"))
 for a in eas.get_all_level_actors():
     if a.get_actor_label().startswith("KRV_"): eas.destroy_actor(a)
 D = json.load(open(os.path.join(unreal.Paths.project_saved_dir(), "village.json")))

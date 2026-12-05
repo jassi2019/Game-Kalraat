@@ -33,9 +33,9 @@ for lab, a in A.items():                                   # gaon: kuch gharon k
         light("Laalten_" + lab[-2:], (l.x + r.x * 330, l.y + r.y * 330, l.z + 230), (1.0, 0.55, 0.2), 45.0, 900.0); n += 1
     elif lab == "KRV_Kuan": l = a.get_actor_location(); light("Kuan", (l.x, l.y, l.z + 260), (1.0, 0.5, 0.18), 60.0, 1300.0); n += 1
     elif lab == "KRV_ShivMurti": l = a.get_actor_location(); light("Mandir_Laal", (l.x - 500, l.y + 300, l.z + 350), (1.0, 0.12, 0.05), 90.0, 2600.0); n += 1
-L = json.load(open("C:/Unreal/Kaalraat/Assets/Map/Island_1km/Slice_1km_Layout.json"))
+L = json.load(open("C:/Unreal/Kaalraat/Assets/Map/Island_5km/Slice_1km_Layout.json"))
 for i, (x, y, r) in enumerate(L.get("swamps_cm", [])):      # daldal: neeche se aati bimaar hari chamak
     for k in range(3):
         light(f"Daldal_{i}_{k}", (x + random.uniform(-0.5, 0.5) * r, y + random.uniform(-0.5, 0.5) * r, -250), (0.25, 1.0, 0.45), 30.0, 2200.0); n += 1
-jx, jy = L["poi_cm"]["Jharna"]; light("Jharna", (jx, jy + 1500, L["pool_level_cm"] + 300), (0.4, 0.7, 1.0), 40.0, 3500.0); n += 1
+for i, j in enumerate(L.get("jharne", [])): light(f"Jharna_{i + 1}", (j["x"], j["y"] + 1500, j["pool_cm"] + 400), (0.4, 0.7, 1.0), 60.0, 6000.0); n += 1
 print("horror lights", n, unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level())

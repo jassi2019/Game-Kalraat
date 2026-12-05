@@ -1,11 +1,11 @@
-# Editor ke andar (bridge se): Mandir Hill par Indian (Nagara shaili) mandir-parisar. Hisse: Assets/Map/Island_1km/Scripts/build_mud_kit.py (SM_Mandir_*).
+# Editor ke andar (bridge se): Mandir Hill par Indian (Nagara shaili) mandir-parisar. Hisse: Assets/Map/Island_5km/Scripts/build_mud_kit.py (SM_Mandir_*).
 import json, math, random
 random.seed(21)
 eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem); ar = unreal.AssetRegistryHelpers.get_asset_registry()
 for a in eas.get_all_level_actors():
     if a.get_actor_label().startswith("KRM_"): eas.destroy_actor(a)
 M = {str(a.asset_name): a for a in ar.get_assets_by_path("/Game/Environment/MudVillage/Meshes", recursive=True) if str(a.asset_class_path.asset_name) == "StaticMesh"}
-L = json.load(open("C:/Unreal/Kaalraat/Assets/Map/Island_1km/Slice_1km_Layout.json")); cx, cy = L["poi_cm"]["MandirHill"]; Z = 3000.0
+L = json.load(open("C:/Unreal/Kaalraat/Assets/Map/Island_5km/Slice_1km_Layout.json")); cx, cy = L["poi_cm"]["MandirHill"]; Z = float(L.get("mandir_z_cm", 3000.0))
 FRONT = -90.0                                   # import ke baad mesh ka saamna +Y -> yaw = disha - 90
 n = 0
 def put(name, dx, dy, face, label, scale=1.0, dz=0.0):
