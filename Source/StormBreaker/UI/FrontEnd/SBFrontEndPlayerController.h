@@ -51,13 +51,26 @@ protected:
 
 private:
     void ShowSplash();
-    void ShowTitle();
-    void ShowLogin();
+    void ShowHealthNotice();
+    void ShowTitle();                 // loading + login (BGMI jaisa)
+    void ShowLogin();                 // = Create Character (naam + kirdaar)
     void ShowLobby();
+    void ShowModeSelect();
+    void ShowWardrobe();
     void UpdateLobbyCharacter();
+    void UseLobbyCamera();
     void SetScreen(TSharedRef<SWidget> Widget);
     void StartMatch();
+    void Toast(const FString& Message);
+    void ToggleMatching();
     const FSlateBrush* Brush(const TCHAR* Name);
+
+    // chhote widget banane wale helpers
+    TSharedRef<SWidget> Icon(const TCHAR* Tex, float Size, FLinearColor Tint = FLinearColor::White);
+    TSharedRef<SWidget> IconButton(const TCHAR* Tex, const TCHAR* Label, FOnClicked OnClick, float Size = 44.0f);
+    TSharedRef<SWidget> YellowButton(TAttribute<FText> Label, FOnClicked OnClick, int32 FontSize, float W, float H, TAttribute<bool> Enabled = true);
+    TSharedRef<SWidget> TopBar(const TCHAR* Title, FOnClicked OnBack);
+    TSharedRef<SWidget> Currency(const TCHAR* Tex, TAttribute<FText> Amount);
 
     TSharedPtr<SWidget> Current;
     TMap<FString, TSharedPtr<FSlateBrush>> Brushes;
@@ -70,11 +83,18 @@ private:
 
     FString PendingName;
     bool bPendingFemale = false;
+    bool bAgreed = true;
+    bool bSettingsOpen = false;
     int32 SelectedMode = 0;           // 0 Solo, 1 Duo, 2 Squad
+    bool bFPP = false;
     double SplashStart = 0.0;
     double TitleStart = 0.0;
+    double MatchingStart = -1.0;      // >= 0: "Matching..." chal raha hai
+    double ToastUntil = 0.0;
+    FString ToastText;
     bool bTitleReady = false;
     FTimerHandle SplashTimer;
+    FTimerHandle MatchTimer;
 };
 
 /** Front-end map ka game mode: koi kirdaar nahi, sirf UI. */

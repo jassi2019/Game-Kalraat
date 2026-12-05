@@ -35,6 +35,17 @@ public:
     UPROPERTY(SaveGame)
     int32 MatchesPlayed = 0;
 
+    /** Lobby currency (abhi sirf dikhane ke liye). */
+    UPROPERTY(SaveGame)
+    int32 Gold = 1200;
+
+    UPROPERTY(SaveGame)
+    int32 Shards = 60;
+
+    /** Terms maan liye (login screen ka checkbox). */
+    UPROPERTY(SaveGame)
+    bool bAgreedTerms = false;
+
     /** Kitne looks hain, aur har look ka model / naam. */
     static int32 NumOutfits();
     static FSoftObjectPath OutfitMesh(int32 Index);

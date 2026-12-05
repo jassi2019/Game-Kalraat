@@ -1,52 +1,78 @@
 // Copyright StormBreaker Games. All Rights Reserved.
+//
+// Front-end, BGMI jaisa flow aur layout (apni art + naam ke saath):
+//   Studio splash -> Health notice -> Loading (bar + tips) -> Login (Guest + terms) ->
+//   Create Character (pehli baar) -> Lobby (top bar, currency, START, mode, wardrobe) -> Matching -> Match
 
 #include "UI/FrontEnd/SBFrontEndPlayerController.h"
 
 #include "UI/FrontEnd/SBProfileSave.h"
 
+#include "Animation/AnimSequence.h"
+#include "Animation/SkeletalMeshActor.h"
+#include "Brushes/SlateColorBrush.h"
+#include "Brushes/SlateRoundedBoxBrush.h"
+#include "Camera/CameraActor.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
+#include "Engine/SkeletalMesh.h"
 #include "Engine/Texture2D.h"
+#include "EngineUtils.h"
 #include "Framework/Application/SlateApplication.h"
 #include "GameFramework/SpectatorPawn.h"
 #include "Kismet/GameplayStatics.h"
-#include "EngineUtils.h"
-#include "Camera/CameraActor.h"
-#include "Animation/SkeletalMeshActor.h"
-#include "Animation/AnimSequence.h"
-#include "Components/SkeletalMeshComponent.h"
-#include "Engine/SkeletalMesh.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Styling/CoreStyle.h"
 #include "Styling/SlateBrush.h"
 #include "Styling/SlateTypes.h"
-#include "Brushes/SlateColorBrush.h"
 #include "TimerManager.h"
 #include "Widgets/Images/SImage.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Input/SEditableTextBox.h"
-#include "Widgets/Notifications/SProgressBar.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SScaleBox.h"
+#include "Widgets/Notifications/SProgressBar.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/SOverlay.h"
 #include "Widgets/Text/STextBlock.h"
 
 namespace
 {
-    const FLinearColor Blood(0.55f, 0.03f, 0.03f, 1.0f);
-    const FLinearColor BloodHover(0.75f, 0.06f, 0.05f, 1.0f);
-    const FLinearColor Panel(0.0f, 0.0f, 0.0f, 0.62f);
-    const FLinearColor Bone(0.92f, 0.88f, 0.80f, 1.0f);
-    const FLinearColor Dim(0.55f, 0.52f, 0.48f, 1.0f);
+    // BGMI jaisa rang: safed text, peela accent, kaale/neele adhe-paardarshi panel
+    const FLinearColor Yellow(1.0f, 0.76f, 0.16f, 1.0f);
+    const FLinearColor TextWhite(0.95f, 0.95f, 0.95f, 1.0f);
+    const FLinearColor TextDim(0.70f, 0.72f, 0.76f, 1.0f);
+    const FLinearColor TextDark(0.10f, 0.08f, 0.04f, 1.0f);
+    const FLinearColor PanelCol(0.03f, 0.04f, 0.07f, 0.62f);
+    const FLinearColor PanelSolid(0.06f, 0.07f, 0.10f, 0.94f);
+    const FLinearColor Red(0.85f, 0.12f, 0.10f, 1.0f);
+
+    FSlateFontInfo Font(int32 Size, const TCHAR* Weight = TEXT("Bold"))
+    {
+        return FCoreStyle::GetDefaultFontStyle(Weight, Size);
+    }
+
+    /** Gol kono wala rangeen brush (cache mein rehta hai). */
+    const FSlateBrush* Round(const FLinearColor& Fill, float Radius = 6.0f, const FLinearColor& Outline = FLinearColor::Transparent, float OutlineW = 0.0f)
+    {
+        static TArray<TUniquePtr<FSlateRoundedBoxBrush>> Cache;
+        Cache.Add(MakeUnique<FSlateRoundedBoxBrush>(Fill, Radius, Outline, OutlineW));
+        return Cache.Last().Get();
+    }
+
+    const FButtonStyle& NoBorder()
+    {
+        return FCoreStyle::Get().GetWidgetStyle<FButtonStyle>("NoBorder");
+    }
 
     const FProgressBarStyle& BarStyle()
     {
         static FProgressBarStyle Style = []()
         {
             FProgressBarStyle S;
-            S.SetBackgroundImage(FSlateColorBrush(FLinearColor(0.02f, 0.02f, 0.02f, 0.85f)));
+            S.SetBackgroundImage(FSlateColorBrush(FLinearColor(0.0f, 0.0f, 0.0f, 0.6f)));
             S.SetFillImage(FSlateColorBrush(FLinearColor::White));
             S.SetMarqueeImage(FSlateColorBrush(FLinearColor::White));
             return S;
@@ -54,25 +80,33 @@ namespace
         return Style;
     }
 
-    FSlateFontInfo Font(int32 Size, const TCHAR* Weight = TEXT("Bold"))
+    TSharedRef<STextBlock> Txt(const FString& S, int32 Size, const FLinearColor& Col = TextWhite, const TCHAR* Weight = TEXT("Bold"))
     {
-        return FCoreStyle::GetDefaultFontStyle(Weight, Size);
+        return SNew(STextBlock).Text(FText::FromString(S)).Font(Font(Size, Weight)).ColorAndOpacity(Col)
+            .ShadowOffset(FVector2D(1.0f, 1.0f)).ShadowColorAndOpacity(FLinearColor(0, 0, 0, 0.6f));
     }
 
-    /** Laal/kaala bada button. */
-    TSharedRef<SWidget> MakeButton(const FText& Label, FOnClicked OnClick, int32 FontSize = 26, bool bPrimary = true,
-                                   TAttribute<bool> Enabled = true, TAttribute<FSlateColor> Fill = TAttribute<FSlateColor>())
+    /** Saada gol-kona button (dark ya chuna hua = peela). */
+    TSharedRef<SWidget> FlatButton(const FString& Label, FOnClicked OnClick, int32 FontSize, TAttribute<bool> Selected, TAttribute<bool> Enabled = true, float MinW = 0.0f)
     {
-        TAttribute<FSlateColor> Color = Fill.IsSet() ? Fill : TAttribute<FSlateColor>(FSlateColor(bPrimary ? Blood : FLinearColor(0.08f, 0.07f, 0.07f, 0.9f)));
-        return SNew(SButton)
-            .ButtonColorAndOpacity(Color)
-            .ContentPadding(FMargin(28.0f, 12.0f))
-            .IsEnabled(Enabled)
-            .OnClicked(OnClick)
-            .HAlign(HAlign_Center)
-            .VAlign(VAlign_Center)
+        const FSlateBrush* On = Round(Yellow, 6.0f);
+        const FSlateBrush* Off = Round(FLinearColor(0.10f, 0.11f, 0.14f, 0.85f), 6.0f, FLinearColor(1, 1, 1, 0.18f), 1.0f);
+        return SNew(SButton).ButtonStyle(&NoBorder()).ContentPadding(0).IsEnabled(Enabled).OnClicked(OnClick)
             [
-                SNew(STextBlock).Text(Label).Font(Font(FontSize)).ColorAndOpacity(Bone)
+                SNew(SBorder)
+                .BorderImage_Lambda([Selected, On, Off]() { return Selected.Get() ? On : Off; })
+                .Padding(FMargin(22.0f, 10.0f)).HAlign(HAlign_Center).VAlign(VAlign_Center)
+                [
+                    SNew(SBox).MinDesiredWidth(MinW).HAlign(HAlign_Center)
+                    [
+                        SNew(STextBlock).Text(FText::FromString(Label)).Font(Font(FontSize))
+                        .ColorAndOpacity_Lambda([Selected, Enabled]()
+                        {
+                            if (!Enabled.Get()) { return FSlateColor(FLinearColor(0.5f, 0.5f, 0.52f, 1.0f)); }
+                            return FSlateColor(Selected.Get() ? TextDark : TextWhite);
+                        })
+                    ]
+                ]
             ];
     }
 }
@@ -95,7 +129,9 @@ const FSlateBrush* ASBFrontEndPlayerController::Brush(const TCHAR* Name)
         return Found->Get();
     }
     TSharedPtr<FSlateBrush> B = MakeShared<FSlateBrush>();
-    const FString Path = FString::Printf(TEXT("/Game/UI/FrontEnd/%s.%s"), Name, Name);
+    // "T_FE_X" -> /Game/UI/FrontEnd/T_FE_X ;  "/Game/..." poora path bhi chalega
+    const FString N(Name);
+    const FString Path = N.StartsWith(TEXT("/")) ? N : FString::Printf(TEXT("/Game/UI/FrontEnd/%s.%s"), Name, Name);
     if (UTexture2D* Tex = LoadObject<UTexture2D>(nullptr, *Path))
     {
         Textures.Add(Tex);
@@ -107,10 +143,104 @@ const FSlateBrush* ASBFrontEndPlayerController::Brush(const TCHAR* Name)
     {
         B->DrawAs = ESlateBrushDrawType::NoDrawType;
     }
-    Brushes.Add(Name, B);
+    Brushes.Add(N, B);
     return B.Get();
 }
 
+// ---------------------------------------------------------------- HELPERS
+TSharedRef<SWidget> ASBFrontEndPlayerController::Icon(const TCHAR* Tex, float Size, FLinearColor Tint)
+{
+    return SNew(SBox).WidthOverride(Size).HeightOverride(Size)[ SNew(SImage).Image(Brush(Tex)).ColorAndOpacity(Tint) ];
+}
+
+TSharedRef<SWidget> ASBFrontEndPlayerController::IconButton(const TCHAR* Tex, const TCHAR* Label, FOnClicked OnClick, float Size)
+{
+    return SNew(SButton).ButtonStyle(&NoBorder()).ContentPadding(FMargin(8.0f, 4.0f)).OnClicked(OnClick)
+        [
+            SNew(SVerticalBox)
+            + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+            [
+                SNew(SBorder).BorderImage(Round(FLinearColor(0.02f, 0.03f, 0.06f, 0.55f), Size * 0.5f + 8.0f)).Padding(8.0f)
+                [
+                    Icon(Tex, Size)
+                ]
+            ]
+            + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 3, 0, 0)
+            [
+                Txt(Label, 11)
+            ]
+        ];
+}
+
+TSharedRef<SWidget> ASBFrontEndPlayerController::YellowButton(TAttribute<FText> Label, FOnClicked OnClick, int32 FontSize, float W, float H, TAttribute<bool> Enabled)
+{
+    return SNew(SButton).ButtonStyle(&NoBorder()).ContentPadding(0).OnClicked(OnClick).IsEnabled(Enabled)
+        [
+            SNew(SBox).WidthOverride(W).HeightOverride(H)
+            [
+                SNew(SOverlay)
+                + SOverlay::Slot()[ SNew(SImage).Image(Brush(TEXT("T_FE_Btn_Yellow"))).ColorAndOpacity_Lambda([Enabled]() { return FSlateColor(Enabled.Get() ? FLinearColor::White : FLinearColor(0.45f, 0.45f, 0.45f, 1.0f)); }) ]
+                + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+                [
+                    SNew(STextBlock).Text(Label).Font(Font(FontSize)).ColorAndOpacity(TextDark)
+                ]
+            ]
+        ];
+}
+
+TSharedRef<SWidget> ASBFrontEndPlayerController::TopBar(const TCHAR* Title, FOnClicked OnBack)
+{
+    return SNew(SBorder).BorderImage(Round(FLinearColor(0.0f, 0.0f, 0.0f, 0.55f), 0.0f)).Padding(FMargin(20.0f, 10.0f))
+        [
+            SNew(SHorizontalBox)
+            + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+            [
+                SNew(SButton).ButtonStyle(&NoBorder()).OnClicked(OnBack)[ Icon(TEXT("T_FE_Ico_Back"), 34.0f) ]
+            ]
+            + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(14, 0, 0, 0)
+            [
+                Txt(Title, 24)
+            ]
+            + SHorizontalBox::Slot().FillWidth(1.0f)
+            + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 10, 0)
+            [
+                Currency(TEXT("T_FE_Ico_Gold"), TAttribute<FText>::CreateWeakLambda(this, [this]() { return FText::AsNumber(Profile ? Profile->Gold : 0); }))
+            ]
+            + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+            [
+                Currency(TEXT("T_FE_Ico_Shard"), TAttribute<FText>::CreateWeakLambda(this, [this]() { return FText::AsNumber(Profile ? Profile->Shards : 0); }))
+            ]
+        ];
+}
+
+TSharedRef<SWidget> ASBFrontEndPlayerController::Currency(const TCHAR* Tex, TAttribute<FText> Amount)
+{
+    return SNew(SBorder).BorderImage(Round(FLinearColor(0.0f, 0.0f, 0.0f, 0.55f), 16.0f, FLinearColor(1, 1, 1, 0.15f), 1.0f)).Padding(FMargin(6.0f, 3.0f, 4.0f, 3.0f))
+        [
+            SNew(SHorizontalBox)
+            + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[ Icon(Tex, 24.0f) ]
+            + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8, 0, 10, 0)
+            [
+                SNew(SBox).MinDesiredWidth(54.0f)[ SNew(STextBlock).Text(Amount).Font(Font(14)).ColorAndOpacity(TextWhite) ]
+            ]
+            + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+            [
+                SNew(SButton).ButtonStyle(&NoBorder()).ContentPadding(0)
+                .OnClicked_Lambda([this]() { Toast(TEXT("Store coming soon")); return FReply::Handled(); })
+                [
+                    Icon(TEXT("T_FE_Ico_Plus"), 22.0f, Yellow)
+                ]
+            ]
+        ];
+}
+
+void ASBFrontEndPlayerController::Toast(const FString& Message)
+{
+    ToastText = Message;
+    ToastUntil = FPlatformTime::Seconds() + 2.2;
+}
+
+// ---------------------------------------------------------------- BASICS
 void ASBFrontEndPlayerController::BeginPlay()
 {
     Super::BeginPlay();
@@ -119,6 +249,7 @@ void ASBFrontEndPlayerController::BeginPlay()
         return;
     }
     Profile = USBProfileSave::Load();
+    bAgreed = Profile ? Profile->bAgreedTerms : true;
     FInputModeUIOnly Mode;
     Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
     SetInputMode(Mode);
@@ -145,8 +276,29 @@ void ASBFrontEndPlayerController::SetScreen(TSharedRef<SWidget> Widget)
     {
         GEngine->GameViewport->RemoveViewportWidgetContent(Current.ToSharedRef());
     }
-    Current = Widget;
-    GEngine->GameViewport->AddViewportWidgetContent(Widget, 10);
+    bSettingsOpen = false;
+    // har screen ke upar: chhota sandesh (toast)
+    TSharedRef<SWidget> Wrapped = SNew(SOverlay)
+        + SOverlay::Slot()[ Widget ]
+        + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(0.0f, 110.0f, 0.0f, 0.0f)
+        [
+            SNew(SBorder).Visibility_Lambda([this]() { return FPlatformTime::Seconds() < ToastUntil ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+            .BorderImage(Round(FLinearColor(0.0f, 0.0f, 0.0f, 0.78f), 6.0f)).Padding(FMargin(26.0f, 10.0f))
+            [
+                SNew(STextBlock).Text_Lambda([this]() { return FText::FromString(ToastText); }).Font(Font(16)).ColorAndOpacity(TextWhite)
+            ]
+        ];
+    Current = Wrapped;
+    GEngine->GameViewport->AddViewportWidgetContent(Wrapped, 10);
+}
+
+void ASBFrontEndPlayerController::UseLobbyCamera()
+{
+    for (TActorIterator<ACameraActor> It(GetWorld()); It; ++It)
+    {
+        if (It->ActorHasTag(TEXT("LobbyCam"))) { SetViewTargetWithBlend(*It, 0.0f); break; }
+    }
+    UpdateLobbyCharacter();
 }
 
 // ---------------------------------------------------------------- STUDIO SPLASH
@@ -159,208 +311,276 @@ void ASBFrontEndPlayerController::ShowSplash()
         const float A = FMath::Clamp(FMath::Min(T / 0.8f, (SplashSeconds - T) / 0.6f), 0.0f, 1.0f);
         return FLinearColor(1.0f, 1.0f, 1.0f, A);
     };
-
     SetScreen(
         SNew(SOverlay)
-        + SOverlay::Slot()
-        [
-            SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor::Black)
-        ]
-        + SOverlay::Slot()
-        [
-            SNew(SScaleBox).Stretch(EStretch::ScaleToFit)
-            [
-                SNew(SImage).Image(Brush(TEXT("T_FE_Studio"))).ColorAndOpacity_Lambda(Fade)
-            ]
-        ]);
-
-    GetWorldTimerManager().SetTimer(SplashTimer, FTimerDelegate::CreateWeakLambda(this, [this]() { ShowTitle(); }), SplashSeconds, false);
+        + SOverlay::Slot()[ SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor::Black) ]
+        + SOverlay::Slot()[ SNew(SScaleBox).Stretch(EStretch::ScaleToFit)[ SNew(SImage).Image(Brush(TEXT("T_FE_Studio"))).ColorAndOpacity_Lambda(Fade) ] ]);
+    GetWorldTimerManager().SetTimer(SplashTimer, FTimerDelegate::CreateWeakLambda(this, [this]() { ShowHealthNotice(); }), SplashSeconds, false);
 }
 
-// ---------------------------------------------------------------- TITLE + LOADING
+// ---------------------------------------------------------------- HEALTH NOTICE (BGMI jaisa)
+void ASBFrontEndPlayerController::ShowHealthNotice()
+{
+    SplashStart = FPlatformTime::Seconds();
+    auto Fade = [this]() -> FSlateColor
+    {
+        const float T = float(FPlatformTime::Seconds() - SplashStart);
+        return FSlateColor(FLinearColor(1, 1, 1, FMath::Clamp(FMath::Min(T / 0.5f, (3.0f - T) / 0.4f), 0.0f, 1.0f)));
+    };
+    SetScreen(
+        SNew(SOverlay)
+        + SOverlay::Slot()[ SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(0.93f, 0.93f, 0.93f, 1.0f)) ]
+        + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+        [
+            SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("NoBorder")).ColorAndOpacity_Lambda([Fade]() { return Fade().GetSpecifiedColor(); })
+            [
+                SNew(SVerticalBox)
+                + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 0, 0, 22)
+                [
+                    SNew(STextBlock).Text(FText::FromString(TEXT("HEALTHY GAMING ADVISORY"))).Font(Font(26)).ColorAndOpacity(FLinearColor(0.12f, 0.12f, 0.14f, 1))
+                ]
+                + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+                [
+                    SNew(STextBlock).Justification(ETextJustify::Center).Font(Font(17, TEXT("Regular"))).ColorAndOpacity(FLinearColor(0.25f, 0.25f, 0.28f, 1))
+                    .Text(FText::FromString(TEXT("This game contains horror themes and is intended for players aged 16+.\n"
+                                                 "Play in moderation and take regular breaks.\n"
+                                                 "This is a work of fiction. Any resemblance to real places or people is coincidental.")))
+                ]
+            ]
+        ]);
+    GetWorldTimerManager().SetTimer(SplashTimer, FTimerDelegate::CreateWeakLambda(this, [this]() { ShowTitle(); }), 3.0f, false);
+}
+
+// ---------------------------------------------------------------- LOADING + LOGIN
 void ASBFrontEndPlayerController::ShowTitle()
 {
     TitleStart = FPlatformTime::Seconds();
-    bTitleReady = false;
     static const TCHAR* Tips[] =
     {
-        TEXT("TIP: Stay away from the swamps at night - you can hear things you cannot see."),
-        TEXT("TIP: Press E near a bike or bullock cart to ride it."),
-        TEXT("TIP: Press M to open the full map."),
-        TEXT("TIP: Crows fly up when someone is near. Watch the sky."),
-        TEXT("TIP: The temple on the hill is the safest place to hide - or is it?"),
+        TEXT("Tip: Stay away from the swamps at night - you can hear things you cannot see."),
+        TEXT("Tip: Press E near a bike or bullock cart to ride it."),
+        TEXT("Tip: Press M to open the full map."),
+        TEXT("Tip: Crows fly up when someone is near. Watch the sky."),
+        TEXT("Tip: The temple on the hill is the safest place to hide - or is it?"),
     };
+    auto Loaded = [this]() { return FPlatformTime::Seconds() - TitleStart >= TitleSeconds; };
     auto Progress = [this]() -> TOptional<float>
     {
         const float T = float(FPlatformTime::Seconds() - TitleStart) / FMath::Max(TitleSeconds, 0.1f);
-        return FMath::Clamp(T * T * (3.0f - 2.0f * T), 0.0f, 1.0f);
+        return FMath::Clamp(T, 0.0f, 1.0f);
     };
     auto Status = [this]() -> FText
     {
-        const float T = float(FPlatformTime::Seconds() - TitleStart) / FMath::Max(TitleSeconds, 0.1f);
-        if (T >= 1.0f) { return FText::FromString(TEXT("TAP ANYWHERE TO START")); }
-        const TCHAR* Steps[] = { TEXT("Checking for updates"), TEXT("Loading resources"), TEXT("Preparing the island"), TEXT("Waking the dead") };
-        const int32 I = FMath::Clamp(int32(T * 4.0f), 0, 3);
-        return FText::FromString(FString::Printf(TEXT("%s...  %d%%"), Steps[I], int32(FMath::Clamp(T, 0.0f, 1.0f) * 100.0f)));
+        const float T = FMath::Clamp(float(FPlatformTime::Seconds() - TitleStart) / FMath::Max(TitleSeconds, 0.1f), 0.0f, 1.0f);
+        const TCHAR* Steps[] = { TEXT("Checking for updates"), TEXT("Loading resources"), TEXT("Initializing"), TEXT("Connecting to server") };
+        return FText::FromString(FString::Printf(TEXT("%s... %d%%"), Steps[FMath::Clamp(int32(T * 4.0f), 0, 3)], int32(T * 100.0f)));
     };
     auto Tip = [this]() -> FText
     {
-        const int32 I = int32((FPlatformTime::Seconds() - TitleStart) / 2.5) % UE_ARRAY_COUNT(Tips);
-        return FText::FromString(Tips[I]);
+        return FText::FromString(Tips[int32((FPlatformTime::Seconds() - TitleStart) / 3.0) % UE_ARRAY_COUNT(Tips)]);
     };
-    auto Pulse = [this]() -> FSlateColor
+    const bool bHasAccount = Profile && !Profile->PlayerName.IsEmpty();
+    auto ShowIfLoading = [Loaded]() { return Loaded() ? EVisibility::Collapsed : EVisibility::HitTestInvisible; };
+    auto ShowIfLoaded = [Loaded]() { return Loaded() ? EVisibility::Visible : EVisibility::Collapsed; };
+
+    auto Login = [this]() -> FReply
     {
-        const float T = float(FPlatformTime::Seconds() - TitleStart);
-        if (T < TitleSeconds) { return FSlateColor(Dim); }
-        const float A = 0.55f + 0.45f * FMath::Sin(T * 4.0f);
-        return FSlateColor(FLinearColor(Bone.R, Bone.G, Bone.B, A));
+        if (!bAgreed) { Toast(TEXT("Please accept the Terms of Service and Privacy Policy")); return FReply::Handled(); }
+        if (Profile && !Profile->PlayerName.IsEmpty())
+        {
+            Profile->bAgreedTerms = true; Profile->SaveNow();
+            ShowLobby();
+        }
+        else
+        {
+            ShowLogin();
+        }
+        return FReply::Handled();
     };
-    auto Continue = [this]() -> FReply
+    auto Soon = [this](const TCHAR* Label)
     {
-        if (FPlatformTime::Seconds() - TitleStart < TitleSeconds) { return FReply::Handled(); }
-        if (Profile && !Profile->PlayerName.IsEmpty()) { ShowLobby(); } else { ShowLogin(); }
+        return FlatButton(Label, FOnClicked::CreateWeakLambda(this, [this]() { Toast(TEXT("Coming soon - use Guest for now")); return FReply::Handled(); }), 16, false, true, 150.0f);
+    };
+
+    SetScreen(
+        SNew(SOverlay)
+        + SOverlay::Slot()[ SNew(SScaleBox).Stretch(EStretch::ScaleToFill)[ SNew(SImage).Image(Brush(TEXT("T_FE_Splash_BG"))) ] ]
+        + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(0.0f, 0.0f, 0.0f, 200.0f)
+        [
+            SNew(SBox).WidthOverride(900.0f).HeightOverride(315.0f)[ SNew(SImage).Image(Brush(TEXT("T_FE_Logo"))) ]
+        ]
+        // upar-daayen: server / notice / repair (BGMI jaisa)
+        + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(0.0f, 16.0f, 20.0f, 0.0f)
+        [
+            SNew(SHorizontalBox)
+            + SHorizontalBox::Slot().AutoWidth()[ IconButton(TEXT("T_FE_Ico_Server"), TEXT("India"), FOnClicked::CreateWeakLambda(this, [this]() { Toast(TEXT("Server: India")); return FReply::Handled(); }), 30.0f) ]
+            + SHorizontalBox::Slot().AutoWidth()[ IconButton(TEXT("T_FE_Ico_Notice"), TEXT("Notice"), FOnClicked::CreateWeakLambda(this, [this]() { Toast(TEXT("Welcome to KAALRAAT - early test build")); return FReply::Handled(); }), 30.0f) ]
+            + SHorizontalBox::Slot().AutoWidth()[ IconButton(TEXT("T_FE_Ico_Settings"), TEXT("Repair"), FOnClicked::CreateWeakLambda(this, [this]() { Toast(TEXT("All game files are OK")); return FReply::Handled(); }), 30.0f) ]
+        ]
+        // neeche: loading bar
+        + SOverlay::Slot().HAlign(HAlign_Fill).VAlign(VAlign_Bottom)
+        [
+            SNew(SVerticalBox).Visibility_Lambda(ShowIfLoading)
+            + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 0, 0, 10)[ SNew(STextBlock).Text_Lambda(Tip).Font(Font(15, TEXT("Regular"))).ColorAndOpacity(TextWhite) ]
+            + SVerticalBox::Slot().AutoHeight().Padding(60, 0, 60, 6)
+            [
+                SNew(SHorizontalBox)
+                + SHorizontalBox::Slot().FillWidth(1.0f)[ SNew(STextBlock).Text_Lambda(Status).Font(Font(14, TEXT("Regular"))).ColorAndOpacity(TextDim) ]
+                + SHorizontalBox::Slot().AutoWidth()[ Txt(TEXT("v0.1.0"), 12, TextDim, TEXT("Regular")) ]
+            ]
+            + SVerticalBox::Slot().AutoHeight()
+            [
+                SNew(SBox).HeightOverride(6.0f)[ SNew(SProgressBar).Style(&BarStyle()).Percent_Lambda(Progress).FillColorAndOpacity(Yellow) ]
+            ]
+        ]
+        // neeche: login (loading ke baad)
+        + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0.0f, 0.0f, 0.0f, 40.0f)
+        [
+            SNew(SVerticalBox).Visibility_Lambda(ShowIfLoaded)
+            + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 0, 0, 14)
+            [
+                bHasAccount
+                ? StaticCastSharedRef<SWidget>(Txt(FString::Printf(TEXT("Welcome back, %s"), *Profile->PlayerName), 18))
+                : StaticCastSharedRef<SWidget>(Txt(TEXT("Choose a login method"), 16, TextDim, TEXT("Regular")))
+            ]
+            + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+            [
+                SNew(SHorizontalBox)
+                + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 14, 0)[ Soon(TEXT("GOOGLE")) ]
+                + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 14, 0)
+                [
+                    YellowButton(FText::FromString(bHasAccount ? TEXT("TAP TO START") : TEXT("GUEST")), FOnClicked::CreateWeakLambda(this, Login), 22, 300.0f, 64.0f)
+                ]
+                + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[ Soon(TEXT("FACEBOOK")) ]
+            ]
+            // terms checkbox
+            + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 18, 0, 0)
+            [
+                SNew(SButton).ButtonStyle(&NoBorder()).OnClicked_Lambda([this]() { bAgreed = !bAgreed; return FReply::Handled(); })
+                [
+                    SNew(SHorizontalBox)
+                    + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+                    [
+                        SNew(SBorder).BorderImage(Round(FLinearColor(0, 0, 0, 0.5f), 3.0f, TextWhite, 1.5f)).Padding(2.0f)
+                        [
+                            SNew(SBox).WidthOverride(18.0f).HeightOverride(18.0f)
+                            [
+                                SNew(SImage).Image(Brush(TEXT("T_FE_Ico_Check"))).ColorAndOpacity(Yellow)
+                                .Visibility_Lambda([this]() { return bAgreed ? EVisibility::HitTestInvisible : EVisibility::Hidden; })
+                            ]
+                        ]
+                    ]
+                    + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(10, 0, 0, 0)
+                    [
+                        Txt(TEXT("I have read and agree to the Terms of Service and Privacy Policy"), 13, TextWhite, TEXT("Regular"))
+                    ]
+                ]
+            ]
+        ]);
+}
+
+// ---------------------------------------------------------------- CREATE CHARACTER (pehli baar / naam badlo)
+void ASBFrontEndPlayerController::ShowLogin()
+{
+    if (!Profile) { Profile = Cast<USBProfileSave>(UGameplayStatics::CreateSaveGameObject(USBProfileSave::StaticClass())); }
+    PendingName = Profile->PlayerName;
+    bPendingFemale = Profile->bFemale && !LobbyFemaleMesh.IsNull();
+    UseLobbyCamera();
+
+    auto Done = [this]() -> FReply
+    {
+        FString Name = PendingName.TrimStartAndEnd();
+        if (Name.Len() < 3) { Toast(TEXT("Name must be 3-14 characters")); return FReply::Handled(); }
+        Profile->PlayerName = Name;
+        Profile->bFemale = bPendingFemale;
+        Profile->bAgreedTerms = true;
+        Profile->SaveNow();
+        ShowLobby();
         return FReply::Handled();
     };
 
     SetScreen(
         SNew(SOverlay)
-        + SOverlay::Slot()
+        + SOverlay::Slot().VAlign(VAlign_Top)
         [
-            SNew(SScaleBox).Stretch(EStretch::ScaleToFill)[ SNew(SImage).Image(Brush(TEXT("T_FE_Splash_BG"))) ]
+            TopBar(TEXT("CREATE CHARACTER"), FOnClicked::CreateWeakLambda(this, [this]()
+            {
+                if (Profile && !Profile->PlayerName.IsEmpty()) { ShowLobby(); } else { ShowTitle(); }
+                return FReply::Handled();
+            }))
         ]
-        + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(0.0f, 0.0f, 0.0f, 120.0f)
+        // baayen: gender + look
+        + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Center).Padding(40.0f, 0.0f)
         [
-            SNew(SBox).WidthOverride(1000.0f).HeightOverride(350.0f)[ SNew(SImage).Image(Brush(TEXT("T_FE_Logo"))) ]
-        ]
-        // poori screen clickable (tap to start)
-        + SOverlay::Slot()
-        [
-            SNew(SButton).ButtonStyle(&FCoreStyle::Get().GetWidgetStyle<FButtonStyle>("NoBorder")).OnClicked_Lambda(Continue)
-        ]
-        + SOverlay::Slot().HAlign(HAlign_Fill).VAlign(VAlign_Bottom).Padding(120.0f, 0.0f, 120.0f, 50.0f)
-        [
-            SNew(SVerticalBox).Visibility(EVisibility::HitTestInvisible)
-            + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 0, 0, 14)
+            SNew(SBorder).BorderImage(Round(PanelCol, 8.0f)).Padding(20.0f)
             [
-                SNew(STextBlock).Text_Lambda(Status).Font(Font(22)).ColorAndOpacity_Lambda(Pulse)
-            ]
-            + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 14)
-            [
-                SNew(SBox).HeightOverride(8.0f)[ SNew(SProgressBar).Style(&BarStyle()).Percent_Lambda(Progress).FillColorAndOpacity(BloodHover) ]
-            ]
-            + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
-            [
-                SNew(STextBlock).Text_Lambda(Tip).Font(Font(16, TEXT("Italic"))).ColorAndOpacity(Dim)
-            ]
-        ]
-        + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(0.0f, 0.0f, 16.0f, 12.0f)
-        [
-            SNew(STextBlock).Visibility(EVisibility::HitTestInvisible).Text(FText::FromString(TEXT("v0.1.0  |  STORMBREAKER GAMES"))).Font(Font(12, TEXT("Regular"))).ColorAndOpacity(Dim)
-        ]);
-}
-
-// ---------------------------------------------------------------- LOGIN
-void ASBFrontEndPlayerController::ShowLogin()
-{
-    PendingName = Profile ? Profile->PlayerName : FString();
-    bPendingFemale = Profile ? (Profile->bFemale && !LobbyFemaleMesh.IsNull()) : false;
-
-    auto GenderColor = [this](bool bFemaleButton)
-    {
-        return TAttribute<FSlateColor>::CreateWeakLambda(this, [this, bFemaleButton]()
-        {
-            return FSlateColor(bPendingFemale == bFemaleButton ? BloodHover : FLinearColor(0.10f, 0.09f, 0.09f, 0.95f));
-        });
-    };
-    auto Soon = [this](const TCHAR* Label)
-    {
-        return MakeButton(FText::FromString(Label), FOnClicked::CreateWeakLambda(this, []() { return FReply::Handled(); }), 16, false, false);
-    };
-
-    SetScreen(
-        SNew(SOverlay)
-        + SOverlay::Slot()
-        [
-            SNew(SScaleBox).Stretch(EStretch::ScaleToFill)[ SNew(SImage).Image(Brush(TEXT("T_FE_Login_BG"))) ]
-        ]
-        + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(0.0f, 24.0f)
-        [
-            SNew(SBox).WidthOverride(560.0f).HeightOverride(200.0f)[ SNew(SImage).Image(Brush(TEXT("T_FE_Logo"))) ]
-        ]
-        + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(0.0f, 150.0f, 0.0f, 0.0f)
-        [
-            SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(Panel).Padding(34.0f)
-            [
-                SNew(SBox).WidthOverride(620.0f)
+                SNew(SBox).WidthOverride(300.0f)
                 [
                     SNew(SVerticalBox)
-                    + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 0, 0, 18)
-                    [
-                        SNew(STextBlock).Text(FText::FromString(TEXT("SIGN IN"))).Font(Font(28)).ColorAndOpacity(Bone)
-                    ]
-                    + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)
-                    [
-                        SNew(STextBlock).Text(FText::FromString(TEXT("PLAYER NAME"))).Font(Font(18)).ColorAndOpacity(Dim)
-                    ]
-                    + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 20)
-                    [
-                        SNew(SEditableTextBox)
-                        .Text(FText::FromString(PendingName))
-                        .HintText(FText::FromString(TEXT("Enter your name (3-14 letters)")))
-                        .Font(Font(22, TEXT("Regular")))
-                        .OnTextChanged_Lambda([this](const FText& T) { PendingName = T.ToString().Left(14); })
-                    ]
-                    + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)
-                    [
-                        SNew(STextBlock).Text(FText::FromString(TEXT("SELECT CHARACTER"))).Font(Font(18)).ColorAndOpacity(Dim)
-                    ]
-                    + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 24)
+                    + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 10)[ Txt(TEXT("GENDER"), 15, TextDim) ]
+                    + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 22)
                     [
                         SNew(SHorizontalBox)
-                        + SHorizontalBox::Slot().FillWidth(1.0f).Padding(0, 0, 8, 0)
+                        + SHorizontalBox::Slot().FillWidth(1.0f).Padding(0, 0, 6, 0)
                         [
-                            MakeButton(FText::FromString(TEXT("MALE")), FOnClicked::CreateWeakLambda(this, [this]() { bPendingFemale = false; return FReply::Handled(); }), 20, false, true, GenderColor(false))
+                            FlatButton(TEXT("MALE"), FOnClicked::CreateWeakLambda(this, [this]() { bPendingFemale = false; return FReply::Handled(); }), 16,
+                                TAttribute<bool>::CreateWeakLambda(this, [this]() { return !bPendingFemale; }))
                         ]
-                        + SHorizontalBox::Slot().FillWidth(1.0f).Padding(8, 0, 0, 0)
+                        + SHorizontalBox::Slot().FillWidth(1.0f).Padding(6, 0, 0, 0)
                         [
-                            MakeButton(FText::FromString(LobbyFemaleMesh.IsNull() ? TEXT("FEMALE  (Soon)") : TEXT("FEMALE")), FOnClicked::CreateWeakLambda(this, [this]() { bPendingFemale = true; return FReply::Handled(); }), 20, false, !LobbyFemaleMesh.IsNull(), GenderColor(true))
+                            FlatButton(LobbyFemaleMesh.IsNull() ? TEXT("FEMALE (Soon)") : TEXT("FEMALE"), FOnClicked::CreateWeakLambda(this, [this]() { bPendingFemale = true; return FReply::Handled(); }), 16,
+                                TAttribute<bool>::CreateWeakLambda(this, [this]() { return bPendingFemale; }), !LobbyFemaleMesh.IsNull())
                         ]
                     ]
-                    + SVerticalBox::Slot().AutoHeight()
-                    [
-                        MakeButton(FText::FromString(TEXT("PLAY AS GUEST")), FOnClicked::CreateWeakLambda(this, [this]()
-                        {
-                            FString Name = PendingName.TrimStartAndEnd();
-                            if (Name.Len() < 3) { Name = FString::Printf(TEXT("Player%04d"), FMath::RandRange(0, 9999)); }
-                            if (!Profile) { Profile = Cast<USBProfileSave>(UGameplayStatics::CreateSaveGameObject(USBProfileSave::StaticClass())); }
-                            Profile->PlayerName = Name;
-                            Profile->bFemale = bPendingFemale;
-                            Profile->SaveNow();
-                            ShowLobby();
-                            return FReply::Handled();
-                        }), 26, true)
-                    ]
-                    + SVerticalBox::Slot().AutoHeight().Padding(0, 18, 0, 8).HAlign(HAlign_Center)
-                    [
-                        SNew(STextBlock).Text(FText::FromString(TEXT("- OR CONTINUE WITH -"))).Font(Font(14, TEXT("Regular"))).ColorAndOpacity(Dim)
-                    ]
+                    + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 10)[ Txt(TEXT("LOOK"), 15, TextDim) ]
                     + SVerticalBox::Slot().AutoHeight()
                     [
                         SNew(SHorizontalBox)
-                        + SHorizontalBox::Slot().FillWidth(1.0f).Padding(0, 0, 6, 0)[ Soon(TEXT("PHONE")) ]
-                        + SHorizontalBox::Slot().FillWidth(1.0f).Padding(6, 0, 6, 0)[ Soon(TEXT("GOOGLE")) ]
-                        + SHorizontalBox::Slot().FillWidth(1.0f).Padding(6, 0, 0, 0)[ Soon(TEXT("FACEBOOK")) ]
-                    ]
-                    + SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0).HAlign(HAlign_Center)
-                    [
-                        SNew(STextBlock).Text(FText::FromString(TEXT("Phone / Google / Facebook login coming soon"))).Font(Font(13, TEXT("Italic"))).ColorAndOpacity(Dim)
+                        + SHorizontalBox::Slot().AutoWidth()
+                        [
+                            FlatButton(TEXT("<"), FOnClicked::CreateWeakLambda(this, [this]()
+                            {
+                                Profile->Outfit = (Profile->Outfit + USBProfileSave::NumOutfits() - 1) % USBProfileSave::NumOutfits(); UpdateLobbyCharacter(); return FReply::Handled();
+                            }), 16, false)
+                        ]
+                        + SHorizontalBox::Slot().FillWidth(1.0f).HAlign(HAlign_Center).VAlign(VAlign_Center)
+                        [
+                            SNew(STextBlock).Text_Lambda([this]() { return FText::FromString(USBProfileSave::OutfitName(Profile ? Profile->Outfit : 0)); }).Font(Font(14)).ColorAndOpacity(TextWhite)
+                        ]
+                        + SHorizontalBox::Slot().AutoWidth()
+                        [
+                            FlatButton(TEXT(">"), FOnClicked::CreateWeakLambda(this, [this]()
+                            {
+                                Profile->Outfit = (Profile->Outfit + 1) % USBProfileSave::NumOutfits(); UpdateLobbyCharacter(); return FReply::Handled();
+                            }), 16, false)
+                        ]
                     ]
                 ]
             ]
         ]
-        + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0.0f, 0.0f, 0.0f, 14.0f)
+        // neeche: naam + OK
+        + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0.0f, 0.0f, 0.0f, 40.0f)
         [
-            SNew(STextBlock).Text(FText::FromString(TEXT("By continuing you agree to the Terms of Service and Privacy Policy"))).Font(Font(12, TEXT("Regular"))).ColorAndOpacity(Dim)
+            SNew(SBorder).BorderImage(Round(PanelCol, 8.0f)).Padding(FMargin(20.0f, 14.0f))
+            [
+                SNew(SHorizontalBox)
+                + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 14, 0)[ Txt(TEXT("NAME"), 16, TextDim) ]
+                + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 14, 0)
+                [
+                    SNew(SBox).WidthOverride(380.0f)
+                    [
+                        SNew(SEditableTextBox)
+                        .Text(FText::FromString(PendingName))
+                        .HintText(FText::FromString(TEXT("Enter name (3-14 characters)")))
+                        .Font(Font(18, TEXT("Regular")))
+                        .OnTextChanged_Lambda([this](const FText& T) { PendingName = T.ToString().Left(14); })
+                    ]
+                ]
+                + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+                [
+                    YellowButton(FText::FromString(TEXT("OK")), FOnClicked::CreateWeakLambda(this, Done), 22, 180.0f, 54.0f)
+                ]
+            ]
         ]);
 }
 
@@ -386,120 +606,401 @@ void ASBFrontEndPlayerController::UpdateLobbyCharacter()
     }
 }
 
+void ASBFrontEndPlayerController::ToggleMatching()
+{
+    if (MatchingStart >= 0.0)
+    {
+        MatchingStart = -1.0;
+        GetWorldTimerManager().ClearTimer(MatchTimer);
+        return;
+    }
+    MatchingStart = FPlatformTime::Seconds();
+    GetWorldTimerManager().SetTimer(MatchTimer, FTimerDelegate::CreateWeakLambda(this, [this]() { StartMatch(); }), 3.5f, false);
+}
+
 void ASBFrontEndPlayerController::ShowLobby()
 {
-    if (!Profile)
+    if (!Profile || Profile->PlayerName.IsEmpty())
     {
         ShowLogin();
         return;
     }
-    // 3D lobby: camera + character
-    for (TActorIterator<ACameraActor> It(GetWorld()); It; ++It)
-    {
-        if (It->ActorHasTag(TEXT("LobbyCam"))) { SetViewTargetWithBlend(*It, 0.0f); break; }
-    }
-    UpdateLobbyCharacter();
-    static const TCHAR* ModeNames[] = { TEXT("SOLO"), TEXT("DUO"), TEXT("SQUAD") };
+    UseLobbyCamera();
+    MatchingStart = -1.0;
+    static const TCHAR* ModeNames[] = { TEXT("Solo"), TEXT("Duo"), TEXT("Squad") };
 
-    auto ModeButton = [this](int32 Index)
+    auto SoonClick = [this](const TCHAR* What)
     {
-        const bool bAvailable = (Index == 0);
-        return MakeButton(FText::FromString(FString(ModeNames[Index]) + (bAvailable ? TEXT("") : TEXT("  (Soon)"))),
-            FOnClicked::CreateWeakLambda(this, [this, Index]() { SelectedMode = Index; return FReply::Handled(); }), 20, false, bAvailable,
-            TAttribute<FSlateColor>::CreateWeakLambda(this, [this, Index]() { return FSlateColor(SelectedMode == Index ? BloodHover : FLinearColor(0.10f, 0.09f, 0.09f, 0.92f)); }));
+        const FString Msg = FString(What) + TEXT(" - coming soon");
+        return FOnClicked::CreateWeakLambda(this, [this, Msg]() { Toast(Msg); return FReply::Handled(); });
+    };
+    auto Matching = [this]() { return MatchingStart >= 0.0; };
+    auto InviteSlot = [this]()
+    {
+        return SNew(SButton).ButtonStyle(&NoBorder()).OnClicked_Lambda([this]() { Toast(TEXT("Squad invites coming soon")); return FReply::Handled(); })
+            [
+                SNew(SVerticalBox)
+                + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[ Icon(TEXT("T_FE_Ico_Plus"), 54.0f, FLinearColor(1, 1, 1, 0.75f)) ]
+                + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 6, 0, 0)[ Txt(TEXT("Invite"), 13, TextDim) ]
+            ];
     };
 
     SetScreen(
         SNew(SOverlay)
-        // peeche 3D lobby scene dikhta hai (L_FrontEnd: LobbyCam + LobbyChar)
-        // top-left: name + level
-        + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(36.0f, 28.0f)
+        // ---------- upar-baayen: avatar, naam, level, XP
+        + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(18.0f, 14.0f)
         [
-            SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(Panel).Padding(FMargin(22.0f, 14.0f))
+            SNew(SVerticalBox)
+            + SVerticalBox::Slot().AutoHeight()
             [
-                SNew(SVerticalBox)
-                + SVerticalBox::Slot().AutoHeight()[ SNew(STextBlock).Text_Lambda([this]() { return FText::FromString(Profile ? Profile->PlayerName : FString()); }).Font(Font(28)).ColorAndOpacity(Bone) ]
-                + SVerticalBox::Slot().AutoHeight()[ SNew(STextBlock).Text_Lambda([this]() { return FText::FromString(FString::Printf(TEXT("LEVEL %d   |   %s   |   Matches %d"), Profile ? Profile->Level : 1, (Profile && Profile->bFemale && !LobbyFemaleMesh.IsNull()) ? TEXT("Female") : TEXT("Male"), Profile ? Profile->MatchesPlayed : 0)); }).Font(Font(16, TEXT("Regular"))).ColorAndOpacity(Dim) ]
-            ]
-        ]
-        // top-centre: logo
-        + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(0.0f, 16.0f)
-        [
-            SNew(SBox).WidthOverride(420.0f).HeightOverride(150.0f)[ SNew(SImage).Image(Brush(TEXT("T_FE_Logo"))) ]
-        ]
-        // top-right: settings / exit
-        + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(0.0f, 28.0f, 36.0f, 0.0f)
-        [
-            SNew(SHorizontalBox)
-            + SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 10, 0)
-            [
-                MakeButton(FText::FromString(TEXT("SETTINGS")), FOnClicked::CreateWeakLambda(this, []() { return FReply::Handled(); }), 16, false, false)
-            ]
-            + SHorizontalBox::Slot().AutoWidth()
-            [
-                MakeButton(FText::FromString(TEXT("EXIT")), FOnClicked::CreateWeakLambda(this, [this]()
-                {
-                    UKismetSystemLibrary::QuitGame(this, this, EQuitPreference::Quit, false);
-                    return FReply::Handled();
-                }), 16, false)
-            ]
-        ]
-        // left: map + mode
-        + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Center).Padding(36.0f, 0.0f)
-        [
-            SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(Panel).Padding(20.0f)
-            [
-                SNew(SBox).WidthOverride(330.0f)
+                SNew(SHorizontalBox)
+                + SHorizontalBox::Slot().AutoWidth()
+                [
+                    SNew(SButton).ButtonStyle(&NoBorder()).ContentPadding(0).OnClicked_Lambda([this]() { ShowLogin(); return FReply::Handled(); })
+                    [
+                        SNew(SBorder).BorderImage(Round(FLinearColor(0.15f, 0.17f, 0.22f, 0.95f), 6.0f, Yellow, 2.0f)).Padding(6.0f)
+                        [
+                            Icon(TEXT("T_FE_Ico_Avatar"), 52.0f)
+                        ]
+                    ]
+                ]
+                + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(10, 0, 0, 0)
                 [
                     SNew(SVerticalBox)
-                    + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)[ SNew(STextBlock).Text(FText::FromString(TEXT("CLASSIC  |  MAP"))).Font(Font(15, TEXT("Regular"))).ColorAndOpacity(Dim) ]
-                    + SVerticalBox::Slot().AutoHeight()[ SNew(STextBlock).Text(FText::FromString(TEXT("ANDHERA DWEEP"))).Font(Font(26)).ColorAndOpacity(Bone) ]
-                    + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 18)[ SNew(STextBlock).Text(FText::FromString(TEXT("5 x 5 km  |  Night  |  100 Players"))).Font(Font(15, TEXT("Regular"))).ColorAndOpacity(Dim) ]
-                    + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)[ SNew(STextBlock).Text(FText::FromString(TEXT("MODE"))).Font(Font(15, TEXT("Regular"))).ColorAndOpacity(Dim) ]
-                    + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)[ ModeButton(0) ]
-                    + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)[ ModeButton(1) ]
-                    + SVerticalBox::Slot().AutoHeight()[ ModeButton(2) ]
+                    + SVerticalBox::Slot().AutoHeight()[ SNew(STextBlock).Text_Lambda([this]() { return FText::FromString(Profile ? Profile->PlayerName : FString()); }).Font(Font(18)).ColorAndOpacity(TextWhite) ]
+                    + SVerticalBox::Slot().AutoHeight().Padding(0, 2, 0, 4)
+                    [
+                        SNew(SHorizontalBox)
+                        + SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)
+                        [
+                            SNew(SBorder).BorderImage(Round(Yellow, 3.0f)).Padding(FMargin(6.0f, 0.0f))
+                            [
+                                SNew(STextBlock).Text_Lambda([this]() { return FText::FromString(FString::Printf(TEXT("Lv.%d"), Profile ? Profile->Level : 1)); }).Font(Font(12)).ColorAndOpacity(TextDark)
+                            ]
+                        ]
+                        + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[ Txt(TEXT("Bronze V"), 12, TextDim) ]
+                    ]
+                    + SVerticalBox::Slot().AutoHeight()
+                    [
+                        SNew(SBox).WidthOverride(150.0f).HeightOverride(4.0f)
+                        [
+                            SNew(SProgressBar).Style(&BarStyle()).FillColorAndOpacity(Yellow)
+                            .Percent_Lambda([this]() -> TOptional<float> { return Profile ? float(Profile->MatchesPlayed % 5) / 5.0f + 0.05f : 0.05f; })
+                        ]
+                    ]
+                ]
+            ]
+            // avatar ke neeche: icons ki line (Events, Missions, Pass, Friends)
+            + SVerticalBox::Slot().AutoHeight().Padding(0, 18, 0, 0)
+            [
+                SNew(SVerticalBox)
+                + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[ IconButton(TEXT("T_FE_Ico_Events"), TEXT("Events"), SoonClick(TEXT("Events")), 34.0f) ]
+                + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[ IconButton(TEXT("T_FE_Ico_Mission"), TEXT("Missions"), SoonClick(TEXT("Missions")), 34.0f) ]
+                + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[ IconButton(TEXT("T_FE_Ico_Pass"), TEXT("Kaal Pass"), SoonClick(TEXT("Kaal Pass")), 34.0f) ]
+                + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[ IconButton(TEXT("T_FE_Ico_Friends"), TEXT("Friends"), SoonClick(TEXT("Friends")), 34.0f) ]
+            ]
+        ]
+        // ---------- upar-daayen: currency + mail/notice/settings
+        + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(0.0f, 14.0f, 18.0f, 0.0f)
+        [
+            SNew(SHorizontalBox)
+            + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 10, 0)
+            [
+                Currency(TEXT("T_FE_Ico_Gold"), TAttribute<FText>::CreateWeakLambda(this, [this]() { return FText::AsNumber(Profile ? Profile->Gold : 0); }))
+            ]
+            + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 16, 0)
+            [
+                Currency(TEXT("T_FE_Ico_Shard"), TAttribute<FText>::CreateWeakLambda(this, [this]() { return FText::AsNumber(Profile ? Profile->Shards : 0); }))
+            ]
+            + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top)[ IconButton(TEXT("T_FE_Ico_Mail"), TEXT("Mail"), SoonClick(TEXT("Mail")), 26.0f) ]
+            + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top)[ IconButton(TEXT("T_FE_Ico_Notice"), TEXT("Notice"), SoonClick(TEXT("Notice")), 26.0f) ]
+            + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top)
+            [
+                IconButton(TEXT("T_FE_Ico_Settings"), TEXT("Settings"), FOnClicked::CreateWeakLambda(this, [this]() { bSettingsOpen = !bSettingsOpen; return FReply::Handled(); }), 26.0f)
+            ]
+        ]
+        // ---------- beech: squad ke khaali slot (character ke dono taraf)
+        + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(0.0f, 60.0f, 520.0f, 0.0f)[ InviteSlot() ]
+        + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(620.0f, 60.0f, 0.0f, 0.0f)[ InviteSlot() ]
+        // ---------- daayen: mode box + START
+        + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(0.0f, 0.0f, 30.0f, 130.0f)
+        [
+            SNew(SVerticalBox)
+            + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right).Padding(0, 0, 0, 8)
+            [
+                SNew(SButton).ButtonStyle(&NoBorder()).ContentPadding(0).IsEnabled_Lambda([Matching]() { return !Matching(); })
+                .OnClicked_Lambda([this]() { ShowModeSelect(); return FReply::Handled(); })
+                [
+                    SNew(SBorder).BorderImage(Round(PanelCol, 6.0f, FLinearColor(1, 1, 1, 0.2f), 1.0f)).Padding(8.0f)
+                    [
+                        SNew(SHorizontalBox)
+                        + SHorizontalBox::Slot().AutoWidth()
+                        [
+                            SNew(SBox).WidthOverride(84.0f).HeightOverride(56.0f)[ SNew(SImage).Image(Brush(TEXT("/Game/UI/Map/T_Map_Island.T_Map_Island"))) ]
+                        ]
+                        + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(12, 0, 16, 0)
+                        [
+                            SNew(SVerticalBox)
+                            + SVerticalBox::Slot().AutoHeight()[ Txt(TEXT("CLASSIC - ANDHERA DWEEP"), 14) ]
+                            + SVerticalBox::Slot().AutoHeight().Padding(0, 3, 0, 0)
+                            [
+                                SNew(STextBlock).Font(Font(13, TEXT("Regular"))).ColorAndOpacity(Yellow)
+                                .Text_Lambda([this]() { return FText::FromString(FString::Printf(TEXT("%s  |  %s"), ModeNames[SelectedMode], bFPP ? TEXT("FPP") : TEXT("TPP"))); })
+                            ]
+                        ]
+                        + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[ Txt(TEXT(">"), 18, TextDim) ]
+                    ]
+                ]
+            ]
+            + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right).Padding(0, 0, 0, 6)
+            [
+                SNew(STextBlock).Font(Font(16)).ColorAndOpacity(Yellow)
+                .Visibility_Lambda([Matching]() { return Matching() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+                .Text_Lambda([this]() { return FText::FromString(FString::Printf(TEXT("Matching...  00:%02d"), int32(FPlatformTime::Seconds() - MatchingStart))); })
+            ]
+            + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
+            [
+                YellowButton(TAttribute<FText>::CreateWeakLambda(this, [this]() { return FText::FromString(MatchingStart >= 0.0 ? TEXT("CANCEL") : TEXT("START")); }),
+                    FOnClicked::CreateWeakLambda(this, [this]() { ToggleMatching(); return FReply::Handled(); }), 38, 330.0f, 92.0f)
+            ]
+        ]
+        // ---------- neeche-daayen: menu bar
+        + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(0.0f, 0.0f, 24.0f, 14.0f)
+        [
+            SNew(SHorizontalBox)
+            + SHorizontalBox::Slot().AutoWidth()[ IconButton(TEXT("T_FE_Ico_Shop"), TEXT("Shop"), SoonClick(TEXT("Shop")), 36.0f) ]
+            + SHorizontalBox::Slot().AutoWidth()[ IconButton(TEXT("T_FE_Ico_Wardrobe"), TEXT("Wardrobe"), FOnClicked::CreateWeakLambda(this, [this]() { ShowWardrobe(); return FReply::Handled(); }), 36.0f) ]
+            + SHorizontalBox::Slot().AutoWidth()[ IconButton(TEXT("T_FE_Ico_Crate"), TEXT("Crate"), SoonClick(TEXT("Crate")), 36.0f) ]
+            + SHorizontalBox::Slot().AutoWidth()[ IconButton(TEXT("T_FE_Ico_Clan"), TEXT("Clan"), SoonClick(TEXT("Clan")), 36.0f) ]
+            + SHorizontalBox::Slot().AutoWidth()[ IconButton(TEXT("T_FE_Ico_Avatar"), TEXT("Character"), FOnClicked::CreateWeakLambda(this, [this]() { ShowLogin(); return FReply::Handled(); }), 36.0f) ]
+        ]
+        // ---------- neeche-baayen: chat
+        + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(18.0f, 0.0f, 0.0f, 18.0f)
+        [
+            SNew(SButton).ButtonStyle(&NoBorder()).ContentPadding(0).OnClicked_Lambda([this]() { Toast(TEXT("Chat coming soon")); return FReply::Handled(); })
+            [
+                SNew(SBorder).BorderImage(Round(FLinearColor(0, 0, 0, 0.5f), 16.0f)).Padding(FMargin(12.0f, 6.0f))
+                [
+                    SNew(SHorizontalBox)
+                    + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[ Icon(TEXT("T_FE_Ico_Chat"), 22.0f, TextDim) ]
+                    + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(10, 0, 0, 0)
+                    [
+                        SNew(SBox).WidthOverride(260.0f)[ Txt(TEXT("[World] Tap to chat"), 13, TextDim, TEXT("Regular")) ]
+                    ]
                 ]
             ]
         ]
-        // character ke neeche: look ka naam
-        + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0.0f, 0.0f, 0.0f, 40.0f)
+        // ---------- settings popup
+        + SOverlay::Slot()
         [
-            SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(Panel).Padding(FMargin(18.0f, 6.0f))
+            SNew(SOverlay).Visibility_Lambda([this]() { return bSettingsOpen ? EVisibility::Visible : EVisibility::Collapsed; })
+            + SOverlay::Slot()
             [
-                SNew(STextBlock).Text_Lambda([this]() { return FText::FromString(FString::Printf(TEXT("OUTFIT:  %s   (%d / %d)"), *USBProfileSave::OutfitName(Profile ? Profile->Outfit : 0), (Profile ? Profile->Outfit : 0) + 1, USBProfileSave::NumOutfits())); }).Font(Font(16)).ColorAndOpacity(Bone)
+                SNew(SButton).ButtonStyle(&NoBorder()).OnClicked_Lambda([this]() { bSettingsOpen = false; return FReply::Handled(); })
+                [
+                    SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(0, 0, 0, 0.5f))
+                ]
             ]
-        ]
-        // bottom-left: change character / edit name
-        + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(36.0f, 0.0f, 0.0f, 34.0f)
-        [
-            SNew(SHorizontalBox)
-            + SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 12, 0)
+            + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
             [
-                MakeButton(FText::FromString(TEXT("CHANGE CHARACTER")), FOnClicked::CreateWeakLambda(this, [this]()
-                {
-                    if (Profile) { Profile->Outfit = (Profile->Outfit + 1) % USBProfileSave::NumOutfits(); Profile->SaveNow(); }
-                    UpdateLobbyCharacter();
-                    return FReply::Handled();
-                }), 18, false)
-            ]
-            + SHorizontalBox::Slot().AutoWidth()
-            [
-                MakeButton(FText::FromString(TEXT("EDIT NAME")), FOnClicked::CreateWeakLambda(this, [this]() { ShowLogin(); return FReply::Handled(); }), 18, false)
-            ]
-        ]
-        // bottom-right: START
-        + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(0.0f, 0.0f, 48.0f, 34.0f)
-        [
-            SNew(SBox).WidthOverride(360.0f).HeightOverride(110.0f)
-            [
-                MakeButton(FText::FromString(TEXT("START")), FOnClicked::CreateWeakLambda(this, [this]() { StartMatch(); return FReply::Handled(); }), 44, true)
+                SNew(SBorder).BorderImage(Round(PanelSolid, 10.0f, FLinearColor(1, 1, 1, 0.15f), 1.0f)).Padding(28.0f)
+                [
+                    SNew(SBox).WidthOverride(380.0f)
+                    [
+                        SNew(SVerticalBox)
+                        + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 0, 0, 20)[ Txt(TEXT("SETTINGS"), 22) ]
+                        + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 10)
+                        [
+                            FlatButton(TEXT("CHANGE NAME / CHARACTER"), FOnClicked::CreateWeakLambda(this, [this]() { ShowLogin(); return FReply::Handled(); }), 15, false)
+                        ]
+                        + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 10)
+                        [
+                            FlatButton(TEXT("LOG OUT"), FOnClicked::CreateWeakLambda(this, [this]() { ShowTitle(); return FReply::Handled(); }), 15, false)
+                        ]
+                        + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 10)
+                        [
+                            FlatButton(TEXT("EXIT GAME"), FOnClicked::CreateWeakLambda(this, [this]()
+                            {
+                                UKismetSystemLibrary::QuitGame(this, this, EQuitPreference::Quit, false);
+                                return FReply::Handled();
+                            }), 15, false)
+                        ]
+                        + SVerticalBox::Slot().AutoHeight()
+                        [
+                            FlatButton(TEXT("CLOSE"), FOnClicked::CreateWeakLambda(this, [this]() { bSettingsOpen = false; return FReply::Handled(); }), 15, true)
+                        ]
+                    ]
+                ]
             ]
         ]);
 }
 
+// ---------------------------------------------------------------- MODE SELECTION
+void ASBFrontEndPlayerController::ShowModeSelect()
+{
+    auto Mode = [this](int32 Index, const TCHAR* Label)
+    {
+        const bool bAvailable = (Index == 0);
+        return FlatButton(bAvailable ? FString(Label) : FString(Label) + TEXT(" (Soon)"),
+            FOnClicked::CreateWeakLambda(this, [this, Index]() { SelectedMode = Index; return FReply::Handled(); }), 15,
+            TAttribute<bool>::CreateWeakLambda(this, [this, Index]() { return SelectedMode == Index; }), bAvailable, 120.0f);
+    };
+    auto Category = [](const TCHAR* Label, bool bOn)
+    {
+        return SNew(SBorder).BorderImage(Round(bOn ? FLinearColor(1.0f, 0.76f, 0.16f, 0.9f) : FLinearColor(0, 0, 0, 0.4f), 4.0f)).Padding(FMargin(18.0f, 12.0f))
+            [
+                SNew(STextBlock).Text(FText::FromString(Label)).Font(Font(16)).ColorAndOpacity(bOn ? TextDark : TextDim)
+            ];
+    };
+
+    SetScreen(
+        SNew(SOverlay)
+        + SOverlay::Slot()[ SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(0.02f, 0.03f, 0.05f, 0.90f)) ]
+        + SOverlay::Slot().VAlign(VAlign_Top)[ TopBar(TEXT("MODE SELECTION"), FOnClicked::CreateWeakLambda(this, [this]() { ShowLobby(); return FReply::Handled(); })) ]
+        + SOverlay::Slot().Padding(30.0f, 90.0f, 30.0f, 30.0f)
+        [
+            SNew(SHorizontalBox)
+            // baayen: categories
+            + SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 30, 0)
+            [
+                SNew(SBox).WidthOverride(260.0f)
+                [
+                    SNew(SVerticalBox)
+                    + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)[ Category(TEXT("CLASSIC"), true) ]
+                    + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)[ Category(TEXT("ARCADE  (Soon)"), false) ]
+                    + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)[ Category(TEXT("NIGHT HUNT  (Soon)"), false) ]
+                    + SVerticalBox::Slot().AutoHeight()[ Category(TEXT("TRAINING  (Soon)"), false) ]
+                ]
+            ]
+            // beech: maps
+            + SHorizontalBox::Slot().FillWidth(1.0f)
+            [
+                SNew(SVerticalBox)
+                + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 12)[ Txt(TEXT("SELECT MAP"), 16, TextDim) ]
+                + SVerticalBox::Slot().AutoHeight()
+                [
+                    SNew(SHorizontalBox)
+                    + SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 18, 0)
+                    [
+                        SNew(SBorder).BorderImage(Round(FLinearColor(0, 0, 0, 0.5f), 6.0f, Yellow, 3.0f)).Padding(6.0f)
+                        [
+                            SNew(SVerticalBox)
+                            + SVerticalBox::Slot().AutoHeight()[ SNew(SBox).WidthOverride(340.0f).HeightOverride(220.0f)[ SNew(SImage).Image(Brush(TEXT("/Game/UI/Map/T_Map_Island.T_Map_Island"))) ] ]
+                            + SVerticalBox::Slot().AutoHeight().Padding(6, 8, 6, 2)[ Txt(TEXT("ANDHERA DWEEP"), 18) ]
+                            + SVerticalBox::Slot().AutoHeight().Padding(6, 0, 6, 4)[ Txt(TEXT("5x5 km  |  Night  |  100 players"), 13, TextDim, TEXT("Regular")) ]
+                        ]
+                    ]
+                    + SHorizontalBox::Slot().AutoWidth()
+                    [
+                        SNew(SBorder).BorderImage(Round(FLinearColor(0, 0, 0, 0.5f), 6.0f, FLinearColor(1, 1, 1, 0.15f), 1.0f)).Padding(6.0f)
+                        [
+                            SNew(SBox).WidthOverride(340.0f).HeightOverride(286.0f).HAlign(HAlign_Center).VAlign(VAlign_Center)
+                            [
+                                Txt(TEXT("NEW MAP COMING SOON"), 16, TextDim)
+                            ]
+                        ]
+                    ]
+                ]
+            ]
+        ]
+        // neeche-daayen: TPP/FPP, Solo/Duo/Squad, OK
+        + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(0.0f, 0.0f, 30.0f, 30.0f)
+        [
+            SNew(SVerticalBox)
+            + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right).Padding(0, 0, 0, 10)
+            [
+                SNew(SHorizontalBox)
+                + SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)
+                [
+                    FlatButton(TEXT("TPP"), FOnClicked::CreateWeakLambda(this, [this]() { bFPP = false; return FReply::Handled(); }), 15,
+                        TAttribute<bool>::CreateWeakLambda(this, [this]() { return !bFPP; }), true, 90.0f)
+                ]
+                + SHorizontalBox::Slot().AutoWidth()
+                [
+                    FlatButton(TEXT("FPP (Soon)"), FOnClicked::CreateWeakLambda(this, [this]() { return FReply::Handled(); }), 15, false, false, 90.0f)
+                ]
+            ]
+            + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right).Padding(0, 0, 0, 16)
+            [
+                SNew(SHorizontalBox)
+                + SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[ Mode(0, TEXT("SOLO")) ]
+                + SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[ Mode(1, TEXT("DUO")) ]
+                + SHorizontalBox::Slot().AutoWidth()[ Mode(2, TEXT("SQUAD")) ]
+            ]
+            + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
+            [
+                YellowButton(FText::FromString(TEXT("OK")), FOnClicked::CreateWeakLambda(this, [this]() { ShowLobby(); return FReply::Handled(); }), 24, 240.0f, 64.0f)
+            ]
+        ]);
+}
+
+// ---------------------------------------------------------------- WARDROBE
+void ASBFrontEndPlayerController::ShowWardrobe()
+{
+    UseLobbyCamera();
+    TSharedRef<SVerticalBox> List = SNew(SVerticalBox);
+    for (int32 i = 0; i < USBProfileSave::NumOutfits(); ++i)
+    {
+        List->AddSlot().AutoHeight().Padding(0, 0, 0, 10)
+        [
+            SNew(SButton).ButtonStyle(&NoBorder()).ContentPadding(0)
+            .OnClicked_Lambda([this, i]()
+            {
+                if (Profile) { Profile->Outfit = i; Profile->SaveNow(); }
+                UpdateLobbyCharacter();
+                return FReply::Handled();
+            })
+            [
+                SNew(SBorder)
+                .BorderImage_Lambda([this, i]()
+                {
+                    static const FSlateBrush* On = Round(FLinearColor(0.0f, 0.0f, 0.0f, 0.6f), 6.0f, Yellow, 3.0f);
+                    static const FSlateBrush* Off = Round(FLinearColor(0.0f, 0.0f, 0.0f, 0.5f), 6.0f, FLinearColor(1, 1, 1, 0.15f), 1.0f);
+                    return (Profile && Profile->Outfit == i) ? On : Off;
+                })
+                .Padding(12.0f)
+                [
+                    SNew(SHorizontalBox)
+                    + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+                    [
+                        SNew(SBorder).BorderImage(Round(FLinearColor(0.20f, 0.22f, 0.28f, 1.0f), 4.0f)).Padding(8.0f)[ Icon(TEXT("T_FE_Ico_Wardrobe"), 40.0f) ]
+                    ]
+                    + SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center).Padding(14, 0, 0, 0)
+                    [
+                        SNew(SVerticalBox)
+                        + SVerticalBox::Slot().AutoHeight()[ Txt(USBProfileSave::OutfitName(i), 16) ]
+                        + SVerticalBox::Slot().AutoHeight().Padding(0, 3, 0, 0)
+                        [
+                            SNew(STextBlock).Font(Font(12)).ColorAndOpacity(Yellow)
+                            .Text_Lambda([this, i]() { return FText::FromString((Profile && Profile->Outfit == i) ? TEXT("EQUIPPED") : TEXT("Tap to equip")); })
+                        ]
+                    ]
+                ]
+            ]
+        ];
+    }
+
+    SetScreen(
+        SNew(SOverlay)
+        + SOverlay::Slot().VAlign(VAlign_Top)[ TopBar(TEXT("WARDROBE"), FOnClicked::CreateWeakLambda(this, [this]() { ShowLobby(); return FReply::Handled(); })) ]
+        + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Center).Padding(40.0f, 60.0f, 0.0f, 0.0f)
+        [
+            SNew(SBorder).BorderImage(Round(PanelCol, 8.0f)).Padding(18.0f)
+            [
+                SNew(SBox).WidthOverride(340.0f)
+                [
+                    SNew(SVerticalBox)
+                    + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 14)[ Txt(TEXT("OUTFITS"), 16, TextDim) ]
+                    + SVerticalBox::Slot().AutoHeight()[ List ]
+                ]
+            ]
+        ]);
+}
+
+// ---------------------------------------------------------------- MATCH LOADING
 void ASBFrontEndPlayerController::StartMatch()
 {
+    MatchingStart = -1.0;
     if (Profile)
     {
         Profile->MatchesPlayed++;
@@ -507,10 +1008,17 @@ void ASBFrontEndPlayerController::StartMatch()
     }
     SetScreen(
         SNew(SOverlay)
-        + SOverlay::Slot()[ SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor::Black) ]
-        + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+        + SOverlay::Slot()[ SNew(SScaleBox).Stretch(EStretch::ScaleToFill)[ SNew(SImage).Image(Brush(TEXT("T_FE_Splash_BG"))) ] ]
+        + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(60.0f, 0.0f, 0.0f, 70.0f)
         [
-            SNew(STextBlock).Text(FText::FromString(TEXT("The ship is sailing to Andhera Dweep..."))).Font(Font(26, TEXT("Italic"))).ColorAndOpacity(Bone)
+            SNew(SVerticalBox)
+            + SVerticalBox::Slot().AutoHeight()[ Txt(TEXT("ANDHERA DWEEP"), 40) ]
+            + SVerticalBox::Slot().AutoHeight()[ Txt(TEXT("Classic  |  Solo  |  TPP"), 18, Yellow) ]
+            + SVerticalBox::Slot().AutoHeight().Padding(0, 14, 0, 0)[ Txt(TEXT("The ship is sailing to the island... stay alive until dawn."), 15, TextDim, TEXT("Italic")) ]
+        ]
+        + SOverlay::Slot().HAlign(HAlign_Fill).VAlign(VAlign_Bottom)
+        [
+            SNew(SBox).HeightOverride(6.0f)[ SNew(SProgressBar).Style(&BarStyle()).FillColorAndOpacity(Yellow) ]
         ]);
     FInputModeGameOnly Mode;
     SetInputMode(Mode);
@@ -519,5 +1027,5 @@ void ASBFrontEndPlayerController::StartMatch()
     GetWorldTimerManager().SetTimer(T, FTimerDelegate::CreateWeakLambda(this, [this]()
     {
         UGameplayStatics::OpenLevel(this, FName(*MatchMap));
-    }), 0.4f, false);
+    }), 0.5f, false);
 }
