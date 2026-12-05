@@ -53,6 +53,7 @@ for i, j in enumerate(WJ["jharne"]):
         sd = j.get("side", 0); ox, oy = (sd * 6200, 0) if sd else (0, -5200); yaw = HYAW + (90 * sd if sd else 0)
         w = eas.spawn_actor_from_object(heng[0], unreal.Vector(j["x"] + ox, j["y"] + oy, j["pool_cm"]), unreal.Rotator(roll=0, pitch=0, yaw=yaw)); w.set_actor_label(f"KRW_Jharna_{i + 1}"); w.set_folder_path("Water")
         w.set_actor_scale3d(unreal.Vector(HS, HS, HS)); o, e = w.get_actor_bounds(False)
+        k_ = max(1.0, (j["top_cm"] - j["pool_cm"] + 600) / (2 * e.z)); w.set_actor_scale3d(unreal.Vector(HS * k_, HS * k_, HS * k_)); o, e = w.get_actor_bounds(False)   # chattan ki poori oonchai tak
         w.add_actor_world_offset(unreal.Vector(j["x"] + ox - o.x, j["y"] + oy - o.y, j["pool_cm"] - 300 - (o.z - e.z)), False, False)
         o, e = w.get_actor_bounds(False); print("jharna", i + 1, "size m", [round(e.x / 50), round(e.y / 50), round(e.z / 50)], "top m", round((o.z + e.z) / 100), "chattan top m", round(j["top_cm"] / 100))
 print(unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level())

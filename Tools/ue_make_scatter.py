@@ -72,7 +72,7 @@ SPECS = [  # name, meshes, density map, scale range, sink cm, cull (cm), collide
     ("boulders", [mp("boulder_01", "boulder_01")],
         (0.002 * W["Rock"] + 0.0004 * W["Forest"]) * dry * clear, (1.2, 2.6), 30, 0, True),
     ("crags", [mp("rock_moss_set_01", f"rock_moss_set_01_rock0{i}") for i in range(1, 7)] + [mp("boulder_01", "boulder_01")],        # pahad ki dhalaan par badi chattanen
-        0.0045 * W["Rock"] * (h > 110) * dry, (5.0, 13.0), 180, 0, True),
+        0.0055 * W["Rock"] * (h > 60) * dry, (5.0, 14.0), 180, 0, True),
     ("shrubs", [mp("shrub_02", f"shrub_02_{c}") for c in "abcd"],
         (0.012 * W["Forest"] + 0.0025 * W["Grass"] + 0.006 * W["Swamp"]) * dry * open_ * clear, (0.9, 1.9), 6, 18000, False),
     ("ferns", [mp("fern_02", f"fern_02_{c}") for c in "abcd"],
@@ -95,7 +95,7 @@ SPECS = [  # name, meshes, density map, scale range, sink cm, cull (cm), collide
 out = {"groups": []}; total = 0
 for name, meshes, dens, (s0, s1), sink, cull, collide in SPECS:
     plant = not collide or name.startswith("trees")
-    p = sample(dens * (FOC if plant else 1.0) * (1.0 if (SM < 2 or collide or name.startswith("trees")) else 0.45), 0); z = height_at(p)       # bade map par chhote paudhe aur kam
+    p = sample(dens * (FOC if plant else 1.0) * (1.0 if (SM < 2 or collide or name.startswith("trees")) else 0.8), 0); z = height_at(p)      # jungle ke neeche jhaadiyan/fern zyada       # bade map par chhote paudhe aur kam
     idx = rng.integers(0, len(meshes), len(p)); yaw = rng.uniform(0, 360, len(p)); sc = rng.uniform(s0, s1, len(p))
     for mi, m in enumerate(meshes):
         k = idx == mi

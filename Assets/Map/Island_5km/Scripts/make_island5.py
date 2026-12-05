@@ -51,15 +51,25 @@ h += (6 * fbm(5, 4, 1) * 2 + 9 * fbm(8, 3, 11) * 2 + 14 * fbm(3, 3, 12) * 2) * s
 dp = np.hypot((xs - PEAK[0]) * 0.92, ys - PEAK[1])
 core = (1 - smooth(40, 1550, dp)) ** 1.75
 theta = np.arctan2(ys - PEAK[1], xs - PEAK[0]); warp = fbm(3, 4, 41) * 2
-spurs = (0.5 + 0.5 * np.sin(5 * theta + warp * 5.0)) ** 1.5                        # paanch tedhi dhaarein choti se neeche (poora chakkar, koi jod nahi)
-rd = lambda c, o, sd: np.clip(1 - np.abs(fbm(c, o, sd) * 2), 0, 1)                       # 'ridged' shor: 0..1
+spurs = (0.5 + 0.5 * np.sin(5 * theta + warp * 5.0)) ** 1.5
+rd = lambda c, o, sd: np.clip(1 - np.abs(fbm(c, o, sd) * 2), 0, 1)
 r1 = rd(4, 6, 31) ** 1.5; r2 = rd(10, 5, 33) ** 1.3; r3 = rd(26, 4, 35)
 shape = 0.40 + 0.36 * r1 + 0.14 * spurs * (1 - core * 0.6) + 0.18 * r2
-mount = 780 * core * shape + 150 * np.exp(-(dp / 200.0) ** 2) + 46 * r3 * np.sqrt(core) * smooth(0.02, 0.3, core)
-step = 70.0; q = (mount + 120 * fbm(6, 3, 43) * 2) / step; fr = q - np.floor(q)          # chattani deewarein: oonchai shor se hili hui, taaki gol chhalle na banein
-cliff = (smooth(0.42, 0.58, fr) - fr) * step
-mount = mount + 0.33 * cliff * smooth(60, 160, mount) * (0.4 + 0.6 * r2)
-mount = np.nan_to_num(mount - 30 * (1 - r2) ** 2 * core * smooth(0.05, 0.4, core))                       # khaayiyan
+# Everest jaisi bagal ki chotiyan (Lhotse/Nuptse jaisi): unka 'core' mukhya pahad ke core mein milta hai, taaki un par bhi wahi chattani banavat aaye
+SUBS = [(-470, -430, 0.70, 520), (430, -520, 0.74, 540), (90, -840, 0.60, 470), (-320, 140, 0.48, 420), (380, 80, 0.45, 400)]
+cc = core.copy()
+for (px_, py_, k_, pr_) in SUBS:
+    d_ = np.hypot((xs - px_) * (1 + 0.25 * warp), ys - py_); cc = np.maximum(cc, k_ * np.clip(1 - d_ / pr_, 0, 1) ** 1.3)
+core = cc
+mount = 760 * core * shape + 150 * np.exp(-(dp / 200.0) ** 2) + 46 * r3 * np.sqrt(core) * smooth(0.02, 0.3, core)
+# gehri ghaatiyan: choti se neeche 6 tedhi naaliyan
+for k in range(6):
+    ang = 2 * np.pi * k / 6 + 0.45; L_ = np.array([[PEAK[0] + np.cos(ang + 0.25 * np.sin(t * 3)) * t * 1400, PEAK[1] + np.sin(ang + 0.25 * np.sin(t * 3)) * t * 1400] for t in np.linspace(0.12, 1.0, 12)])
+    dv, tv = dist_to_polyline([tuple(q) for q in L_]); mount = mount - 85 * (1 - smooth(12, 120, dv)) * np.clip(1 - tv * 0.7, 0, 1) * smooth(0.05, 0.25, core)
+step = 55.0; q = (mount + 240 * fbm(7, 3, 43) * 2) / step; fr = q - np.floor(q)                   # chattani deewarein, shor se tooti hui
+cliff = (smooth(0.40, 0.60, fr) - fr) * step
+mount = mount + 0.30 * cliff * smooth(40, 120, mount) * (0.2 + 0.8 * r2)
+mount = np.nan_to_num(mount - 30 * (1 - r2) ** 2 * core * smooth(0.05, 0.4, core))
 h = h + np.maximum(mount, 0) * smooth(40, 300, inland)
 # --- Mandir Hill (60 m, upar 110 m chaudi samtal jagah)
 mx, my = POI['MandirHill']; dm = np.hypot(xs - mx, ys - my); MZ = 60.0
@@ -129,13 +139,13 @@ v = np.clip(32768 + h * ZU, 0, 65535).astype(np.uint16)
 Image.fromarray(v).save(f"{OUT}/Slice_1km_Height_1009.png"); np.save(f"{OUT}/height_m.npy", h.astype(np.float32))
 gyy, gxx = np.gradient(h); slope = np.degrees(np.arctan(np.hypot(gxx, gyy) / S)); land = smooth(WATER - 0.2, WATER + 2.5, h)
 W = {}
-W['Rock'] = smooth(27, 40, slope) + smooth(260, 430, h) * 1.4 + (dm < 64) * 0.8 + (1 - smooth(30, 70, dj)) * 2.5 * (h > POOL + 2)
+W['Rock'] = smooth(22, 34, slope) * 1.3 + smooth(170, 330, h) * 1.4 + (dm < 64) * 0.8 + (1 - smooth(30, 70, dj)) * 2.5 * (h > POOL + 2)
 W['Riverbank'] = (1 - smooth(WATER + 1.2, WATER + 4.5, h)) * 1.6 + (1 - smooth(width + 2, width + 22, dr)) * (1 - smooth(27, 40, slope)) * 0.8 * (dj > 70)
 W['Mud'] = (1 - smooth(width + 15, width + 45, dr)) * 0.4 * (fbm(20, 3, 7) + 0.6) * land + fields * 1.2
 W['Swamp'] = sw * 1.4
 W['Dirt'] = road_mask * land + (1 - smooth(120, 200, dg)) * 0.7 * (fbm(24, 3, 8) + 0.7) + (1 - smooth(60, 110, de)) * 0.3
 jungle = np.clip(fbm(10, 3, 13) * 2.0 + 0.8, 0, 1)
-W['Forest'] = 1.4 * jungle * land * (1 - sw * 0.6) * smooth(30, 120, inland) * (1 - fields) * (1 - road_mask) * smooth(170, 250, dg) * smooth(80, 130, de) * (1 - smooth(230, 380, h) * 0.9) * (dm > 75)
+W['Forest'] = 1.4 * jungle * land * (1 - sw * 0.6) * smooth(30, 120, inland) * (1 - fields) * (1 - road_mask) * smooth(170, 250, dg) * smooth(80, 130, de) * (1 - smooth(150, 300, h) * 0.95) * (1 - smooth(22, 34, slope) * 0.8) * (dm > 75)
 W['Grass'] = np.full((N, N), 0.28, np.float32) * land
 tot = sum(np.clip(a, 0, None) for a in W.values()) + 1e-6
 for k, a in W.items(): Image.fromarray((np.clip(a, 0, None) / tot * 255).astype(np.uint8)).save(f"{OUT}/Layers/Slice_1km_{k}.png")
