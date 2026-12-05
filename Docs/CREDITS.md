@@ -6,7 +6,7 @@ Recordings come from Wikimedia Commons. Each clip was trimmed to its loudest few
 
 | Sound | Source file | Author | Licence |
 |---|---|---|---|
-| Lion roar | [Lionroar.wav](https://commons.wikimedia.org/wiki/File:Lionroar.wav) | Jonathan Growcott, Alex Lobora, Andrew Markham, Charlotte E. Searle, J | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Lion roar | [Lionroar.wav](https://commons.wikimedia.org/wiki/File:Lionroar.wav) | Jonathan Growcott, Alex Lobora, Andrew Markham, Charlotte E. Searle, Johan Wahlström, Matthew Wijers, Benno I. Simmons | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Wolf howl | [Wolf howls.ogg](https://commons.wikimedia.org/wiki/File:Wolf_howls.ogg) | see source page | Public domain |
 | Alligator bellow (used for crocodiles) | [Alligatorbellow1.ogg](https://commons.wikimedia.org/wiki/File:Alligatorbellow1.ogg) | see source page | Public domain |
 | Elephant trumpet | [Elephant voice - trumpeting.ogg](https://commons.wikimedia.org/wiki/File:Elephant_voice_-_trumpeting.ogg) | தகவலுழவன் | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
