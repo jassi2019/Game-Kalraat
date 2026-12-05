@@ -49,10 +49,17 @@ h = -22 + 16 * smooth(-420, -20, inland) + 6.2 * smooth(-25, 70, inland) + 7.0 *
 h += (6 * fbm(5, 4, 1) * 2 + 9 * fbm(8, 3, 11) * 2 + 14 * fbm(3, 3, 12) * 2) * smooth(60, 300, inland)
 # --- Everest jaisa pahad: 820 m, nukeela, khadi chattanen (barf nahi)
 dp = np.hypot((xs - PEAK[0]) * 0.92, ys - PEAK[1])
-ridge = 1 - np.abs(fbm(5, 5, 31) * 2); ridge2 = 1 - np.abs(fbm(11, 4, 33) * 2)
 core = (1 - smooth(40, 1550, dp)) ** 1.75
-mount = 690 * core * (0.72 + 0.34 * ridge + 0.10 * ridge2) + 55 * fbm(9, 4, 32) * 2 * (1 - smooth(200, 1500, dp))
-mount += 150 * np.exp(-(dp / 210.0) ** 2)                                   # sabse upar ki nukeeli choti
+theta = np.arctan2(ys - PEAK[1], xs - PEAK[0]); warp = fbm(3, 4, 41) * 2
+spurs = (0.5 + 0.5 * np.sin(5 * theta + warp * 5.0)) ** 1.5                        # paanch tedhi dhaarein choti se neeche (poora chakkar, koi jod nahi)
+rd = lambda c, o, sd: np.clip(1 - np.abs(fbm(c, o, sd) * 2), 0, 1)                       # 'ridged' shor: 0..1
+r1 = rd(4, 6, 31) ** 1.5; r2 = rd(10, 5, 33) ** 1.3; r3 = rd(26, 4, 35)
+shape = 0.40 + 0.36 * r1 + 0.14 * spurs * (1 - core * 0.6) + 0.18 * r2
+mount = 780 * core * shape + 150 * np.exp(-(dp / 200.0) ** 2) + 46 * r3 * np.sqrt(core) * smooth(0.02, 0.3, core)
+step = 70.0; q = (mount + 120 * fbm(6, 3, 43) * 2) / step; fr = q - np.floor(q)          # chattani deewarein: oonchai shor se hili hui, taaki gol chhalle na banein
+cliff = (smooth(0.42, 0.58, fr) - fr) * step
+mount = mount + 0.33 * cliff * smooth(60, 160, mount) * (0.4 + 0.6 * r2)
+mount = np.nan_to_num(mount - 30 * (1 - r2) ** 2 * core * smooth(0.05, 0.4, core))                       # khaayiyan
 h = h + np.maximum(mount, 0) * smooth(40, 300, inland)
 # --- Mandir Hill (60 m, upar 110 m chaudi samtal jagah)
 mx, my = POI['MandirHill']; dm = np.hypot(xs - mx, ys - my); MZ = 60.0

@@ -2,7 +2,7 @@ mel = unreal.MaterialEditingLibrary
 mat = unreal.load_asset("/Game/Environment/Slice1km/Materials/M_Slice_Landscape")
 T = "/Game/Environment/Slice1km/Textures/"
 LAYERS = [("Grass","sparse_grass",(0.62,0.95,0.34)),("Forest","forest_ground_04",(0.50,0.62,0.32)),("Mud","brown_mud_03",(0.80,0.62,0.45)),
-          ("Rock","rock_face_03",(0.85,0.85,0.80)),("Riverbank","river_small_rocks",(0.95,0.90,0.80)),("Dirt","dry_mud_field_001",(1.10,0.90,0.64)),
+          ("Rock","rock_face_03",(0.44,0.42,0.39)),("Riverbank","river_small_rocks",(0.95,0.90,0.80)),("Dirt","dry_mud_field_001",(1.10,0.90,0.64)),
           ("Swamp","brown_mud_leaves_01",(0.45,0.55,0.32))]
 mel.delete_all_material_expressions(mat)
 coords = mel.create_material_expression(mat, unreal.MaterialExpressionLandscapeLayerCoords, -1400, 0)
