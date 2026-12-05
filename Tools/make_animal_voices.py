@@ -34,7 +34,7 @@ def clip(sp, maxlen):
     n = min(len(x), int(maxlen * SR)); c = np.cumsum(x ** 2); i = int(np.argmax(c[n:] - c[:-n])) if len(x) > n else 0      # sabse zyada taaqat wali khidki
     y = x[i:i + n].copy(); k = int(0.25 * SR); y[:k] *= np.linspace(0, 1, k); y[-k:] *= np.linspace(1, 0, k); return y / (np.abs(y).max() + 1e-9)
 REAL = {}
-for sp, ml in (("Sher", 7.0), ("Bhediya", 9.0), ("Magarmach", 6.0)):
+for sp, ml in (("Sher", 7.0), ("Bhediya", 9.0), ("Magarmach", 6.0), ("Kauwa", 4.0), ("Hiran", 5.0), ("Lomdi", 5.0), ("Zebra", 5.0)):
     try: REAL[sp] = clip(sp, ml); print(sp, "asli recording", round(len(REAL[sp]) / SR, 1), "s")
     except Exception as e: print(sp, "recording nahi mili, banayi hui awaaz:", e)
 for v in range(3):                                   # Sher: 50-70 s mein 1-2 dahaad
@@ -47,12 +47,17 @@ for v in range(3):                                   # Bhediya: lambi hoo-hoo
 if "Magarmach" in REAL:
     for v in range(2):
         S = [57, 71][v]; save(f"V_Magarmach_{v + 1}", timeline(S, [(rng.uniform(8, S - 10), REAL["Magarmach"], 1.0)]), 0.8)
-for v in range(3):                                   # Kauwa: 3-4 kaanv ke jhund, 20-30 s ke antar par
+for v in range(3):                                   # Kauwa: asli recording ho to wahi, warna banayi hui kaanv-kaanv
     S = [27, 34, 23][v]; ev = []
-    for g in range(2):
-        t0 = rng.uniform(2, S / 2 - 4) + g * S / 2
-        for k in range(rng.integers(2, 5)): ev.append((t0 + k * rng.uniform(0.42, 0.55), caw(rng.uniform(0.28, 0.38)), rng.uniform(0.7, 1.0)))
+    if "Kauwa" in REAL: ev = [(rng.uniform(2, S - 6), REAL["Kauwa"], 1.0)]
+    else:
+        for g in range(2):
+            t0 = rng.uniform(2, S / 2 - 4) + g * S / 2
+            for k in range(rng.integers(2, 5)): ev.append((t0 + k * rng.uniform(0.42, 0.55), caw(rng.uniform(0.28, 0.38)), rng.uniform(0.7, 1.0)))
     save(f"V_Kauwa_{v + 1}", timeline(S, ev), 0.6)
+for sp, lens, gain in (("Hiran", [73, 91, 82], 0.7), ("Lomdi", [67, 88], 0.7), ("Zebra", [58, 77], 0.7)):   # kabhi-kabhi bolne wale janwar
+    if sp in REAL:
+        for v, S in enumerate(lens): save(f"V_{sp}_{v + 1}", timeline(S, [(rng.uniform(6, S - 8), REAL[sp], 1.0)]), gain)
 # Haathi: asli recording (CC0)
 try:
     import soundfile as sf
