@@ -16,6 +16,7 @@
 #include "GameFramework/SpringArmComponent.h"
 #include "InputActionValue.h"
 #include "InputMappingContext.h"
+#include "UObject/ConstructorHelpers.h"
 
 ASBWalkerCharacter::ASBWalkerCharacter()
 {
@@ -48,15 +49,29 @@ ASBWalkerCharacter::ASBWalkerCharacter()
     // Bandit model ka pair capsule ke neeche, munh +X ki taraf
     GetMesh()->SetRelativeLocation(FVector(0.0f, 0.0f, -92.0f));
     GetMesh()->SetRelativeRotation(FRotator(0.0f, -90.0f, 0.0f));
+
+    // Bandit model ke kapdon mein cloth hai: Intel GPU par uska 'pichhle frame' wala buffer na milne se crash hota tha.
+    // Isliye cloth band, aur pichhle frame ki haddiyon wala motion-blur data band.
+    GetMesh()->bDisableClothSimulation = true;
+    GetMesh()->bPerBoneMotionBlur = false;
+    GetMesh()->SetCastShadow(true);
+    static ConstructorHelpers::FObjectFinder<USkeletalMesh> BodyFinder(TEXT("/Game/Bandit/Skins/BanditNoGun.BanditNoGun"));
+    if (BodyFinder.Succeeded())
+    {
+        GetMesh()->SetSkeletalMeshAsset(BodyFinder.Object);      // model shuru se hi lagao (Play ke beech mein badalne se bachao)
+    }
 }
 
 void ASBWalkerCharacter::BeginPlay()
 {
     Super::BeginPlay();
 
-    if (USkeletalMesh* Body = Cast<USkeletalMesh>(BodyMesh.TryLoad()))
+    if (!GetMesh()->GetSkeletalMeshAsset())
     {
-        GetMesh()->SetSkeletalMesh(Body);
+        if (USkeletalMesh* Body = Cast<USkeletalMesh>(BodyMesh.TryLoad()))
+        {
+            GetMesh()->SetSkeletalMeshAsset(Body);
+        }
     }
     AnimIdle = Cast<UAnimSequence>(IdleAnim.TryLoad());
     AnimWalk = Cast<UAnimSequence>(WalkAnim.TryLoad());
