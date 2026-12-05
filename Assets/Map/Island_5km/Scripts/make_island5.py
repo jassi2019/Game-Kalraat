@@ -66,9 +66,12 @@ mount = 760 * core * shape + 150 * np.exp(-(dp / 200.0) ** 2) + 46 * r3 * np.sqr
 for k in range(6):
     ang = 2 * np.pi * k / 6 + 0.45; L_ = np.array([[PEAK[0] + np.cos(ang + 0.25 * np.sin(t * 3)) * t * 1400, PEAK[1] + np.sin(ang + 0.25 * np.sin(t * 3)) * t * 1400] for t in np.linspace(0.12, 1.0, 12)])
     dv, tv = dist_to_polyline([tuple(q) for q in L_]); mount = mount - 85 * (1 - smooth(12, 120, dv)) * np.clip(1 - tv * 0.7, 0, 1) * smooth(0.05, 0.25, core)
-step = 55.0; q = (mount + 240 * fbm(7, 3, 43) * 2) / step; fr = q - np.floor(q)                   # chattani deewarein, shor se tooti hui
-cliff = (smooth(0.40, 0.60, fr) - fr) * step
-mount = mount + 0.30 * cliff * smooth(40, 120, mount) * (0.2 + 0.8 * r2)
+stepf = 34.0 + 46.0 * (fbm(5, 3, 47) + 0.5)                                                # har jagah alag seedhi ki oonchai (34-80 m)
+q = (mount + 380 * fbm(9, 4, 43) * 2) / stepf; fr = q - np.floor(q)                         # zor se mudi hui (warp) - seedhi lakeerein na banein
+sharp = 0.30 + 0.25 * (fbm(7, 2, 49) + 0.5)
+cliff = (smooth(0.5 - sharp * 0.5, 0.5 + sharp * 0.5, fr) - fr) * stepf
+patch = smooth(0.42, 0.62, fbm(6, 3, 51) + 0.5)                                             # sirf kuch hisson mein chattani deewar, baaki jagah tooti dhalaan
+mount = mount + 0.34 * cliff * smooth(40, 120, mount) * patch * (0.3 + 0.7 * r2)
 mount = np.nan_to_num(mount - 30 * (1 - r2) ** 2 * core * smooth(0.05, 0.4, core))
 h = h + np.maximum(mount, 0) * smooth(40, 300, inland)
 # --- Mandir Hill (60 m, upar 110 m chaudi samtal jagah)
