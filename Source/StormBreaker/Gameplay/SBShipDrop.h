@@ -66,12 +66,16 @@ public:
     UPROPERTY(EditAnywhere, Category = "KAALRAAT|Ship")
     FVector DeckOffset = FVector(0.0f, 0.0f, 260.0f);
 
-    /** Waiting area (match se pehle, Jahaz Ghat). */
+    /** Waiting area: "Pratiksha Tapu" - samundar mein chhota spawn island (BGMI jaisa). */
     UPROPERTY(EditAnywhere, Category = "KAALRAAT|Start")
-    FVector WaitSpot = FVector(5400.0f, 201800.0f, 0.0f);
+    FVector WaitSpot = FVector(5400.0f, 258000.0f, 0.0f);
 
     UPROPERTY(EditAnywhere, Category = "KAALRAAT|Start")
-    float WaitRadius = 3500.0f;
+    float WaitRadius = 6600.0f;
+
+    /** Island par kitni bandookein (har ek ke saath goli). */
+    UPROPERTY(EditAnywhere, Category = "KAALRAAT|Start")
+    int32 WaitGuns = 8;
 
     /** Countdown (second). Command line -QuickStart = 3 s. */
     UPROPERTY(EditAnywhere, Category = "KAALRAAT|Start")
@@ -83,6 +87,8 @@ public:
 
     /** 0 = waiting area, 1 = ship cinematic, 2 = ship par (F se koodo), 3 = khatam */
     uint8 GetPhase() const { return Phase; }
+    /** Waiting island par ho: goli lagti hai par damage nahi. */
+    static bool IsWarmup(const UWorld* World);
     float WaitLeft() const { return FMath::Max(0.0f, WaitSeconds - PhaseTime); }
 
     bool IsBoarded() const { return Passenger != nullptr; }

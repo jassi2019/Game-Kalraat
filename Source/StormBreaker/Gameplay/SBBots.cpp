@@ -82,6 +82,27 @@ void ASBBotCharacter::Tick(float DeltaSeconds)
     const double Now = GetWorld()->GetTimeSeconds();
     bMovedThisTick = false;
 
+    if (bWarmup)
+    {
+        // island par timepass: kisi random jagah chalo, kabhi koodo, kabhi ruko
+        if (!bHasRoam || Now > RoamGiveUp || FVector::Dist2D(GetActorLocation(), RoamGoal) < 200.0f)
+        {
+            const float A = FMath::FRandRange(0.0f, 2.0f * PI);
+            const float R = WarmupRadius * FMath::Sqrt(FMath::FRand());
+            RoamGoal = WarmupCenter + FVector(FMath::Cos(A) * R, FMath::Sin(A) * R, 0.0f);
+            bHasRoam = true;
+            RoamGiveUp = Now + 8.0;
+            RoamPauseUntil = Now + (FMath::FRand() < 0.35f ? FMath::FRandRange(1.0, 3.5) : 0.0);
+        }
+        if (Now >= RoamPauseUntil)
+        {
+            GetCharacterMovement()->bOrientRotationToMovement = true;
+            Steer((RoamGoal - GetActorLocation()).GetSafeNormal2D(), FMath::FRand() < 0.5f, Now);
+            if (FMath::FRand() < DeltaSeconds * 0.25f) { Jump(); }
+        }
+        return;
+    }
+
     if (Now >= NextSense)
     {
         NextSense = Now + 0.15 + FMath::FRand() * 0.1;
@@ -203,6 +224,7 @@ void ASBBotCharacter::Sense(double Now)
 
 void ASBBotCharacter::OnNoise(ASBWalkerCharacter* Shooter, const FVector& At)
 {
+    if (bWarmup) { return; }
     if (Shooter == this || IsDead() || (Target.IsValid() && bTargetVisible)) { return; }
     NoisePos = At;
     NoiseUntil = GetWorld()->GetTimeSeconds() + 8.0;
@@ -562,6 +584,14 @@ void ASBMatchDirector::Tick(float DeltaSeconds)
     Age += DeltaSeconds;
     const double Now = GetWorld()->GetTimeSeconds();
 
+    // waiting island par kuch "khiladi" ghoomte dikhein; ship chalte hi gayab
+    {
+        ASBShipDrop* Ship = nullptr;
+        for (TActorIterator<ASBShipDrop> It(GetWorld()); It; ++It) { Ship = *It; break; }
+        if (Ship && Ship->GetPhase() == 0 && !bWarmupSpawned && PlayerWalker(GetWorld()) && Age > 1.0f) { SpawnWarmupBots(); }
+        if (bWarmupSpawned && (!Ship || Ship->GetPhase() >= 1) && WarmupBots.Num()) { ClearWarmupBots(); }
+    }
+
     // bots: jab khiladi ship se kood jaaye, taaki sab saath island par pahunchein (ship na ho to 2 s baad)
     if (!bSpawned)
     {
@@ -659,6 +689,37 @@ void ASBMatchDirector::SpawnBots()
     }
     Total = Made + 1;
     UE_LOG(LogTemp, Warning, TEXT("MatchDirector: %d bots utaare (skill %.2f)"), Made, BotSkill);
+}
+
+void ASBMatchDirector::SpawnWarmupBots()
+{
+    bWarmupSpawned = true;
+    ASBShipDrop* Ship = nullptr;
+    for (TActorIterator<ASBShipDrop> It(GetWorld()); It; ++It) { Ship = *It; break; }
+    if (!Ship) { return; }
+    const int32 N = FMath::Min(BotCount, 12);
+    for (int32 i = 0; i < N; ++i)
+    {
+        const float A = FMath::FRandRange(0.0f, 2.0f * PI);
+        const FVector XY = Ship->WaitSpot + FVector(FMath::Cos(A), FMath::Sin(A), 0.0f) * FMath::FRandRange(600.0f, Ship->WaitRadius * 0.6f);
+        FHitResult Hit; FCollisionQueryParams Q(SCENE_QUERY_STAT(SBWarm), false);
+        if (!GetWorld()->LineTraceSingleByObjectType(Hit, XY + FVector(0, 0, 2500.0f), XY - FVector(0, 0, 3000.0f), FCollisionObjectQueryParams(ECC_WorldStatic), Q)) { continue; }
+        if (Hit.ImpactPoint.Z < -400.0f + 40.0f) { continue; }
+        FActorSpawnParameters SP; SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButDontSpawnIfColliding;
+        ASBBotCharacter* Bot = GetWorld()->SpawnActor<ASBBotCharacter>(ASBBotCharacter::StaticClass(), Hit.ImpactPoint + FVector(0, 0, 100.0f), FRotator(0, FMath::FRandRange(0.0f, 360.0f), 0), SP);
+        if (!Bot) { continue; }
+        Bot->bWarmup = true;
+        Bot->WarmupCenter = Ship->WaitSpot;
+        Bot->WarmupRadius = Ship->WaitRadius * 0.6f;
+        Bot->FighterName = FString::Printf(TEXT("Player_%d"), 1000 + FMath::RandRange(0, 8999));
+        WarmupBots.Add(Bot);
+    }
+}
+
+void ASBMatchDirector::ClearWarmupBots()
+{
+    for (const TWeakObjectPtr<ASBBotCharacter>& B : WarmupBots) { if (B.IsValid()) { B->Destroy(); } }
+    WarmupBots.Reset();
 }
 
 void ASBMatchDirector::ReportKill(ASBWalkerCharacter* Killer, ASBWalkerCharacter* Victim)

@@ -25,8 +25,8 @@ namespace
     const FLinearColor Soft(0.80f, 0.78f, 0.74f, 0.85f);
     const FLinearColor Shade(0.0f, 0.0f, 0.0f, 0.45f);
     const FLinearColor Dark(0.0f, 0.0f, 0.0f, 0.65f);
-    const FLinearColor Yellow(1.0f, 0.85f, 0.1f, 1.0f);
-    const FLinearColor Red(0.85f, 0.10f, 0.08f, 1.0f);
+    const FLinearColor HudYellow(1.0f, 0.85f, 0.1f, 1.0f);
+    const FLinearColor HudRed(0.85f, 0.10f, 0.08f, 1.0f);
 }
 
 void ASBGameHUD::BeginPlay()
@@ -103,14 +103,14 @@ void ASBGameHUD::DrawCompass(float Bearing)
             case 180: Txt = TEXT("S"); break; case 225: Txt = TEXT("SW"); break; case 270: Txt = TEXT("W"); break;  case 315: Txt = TEXT("NW"); break;
             default: Txt = FString::FromInt(N); break;
         }
-        Label(Txt, X, Y + 2.0f * Ui, bMajor ? 1.0f : 0.75f, N == 0 ? Red : (bMajor ? White : Soft), true);
+        Label(Txt, X, Y + 2.0f * Ui, bMajor ? 1.0f : 0.75f, N == 0 ? HudRed : (bMajor ? White : Soft), true);
     }
     // beech ka nishaan + abhi ki disha
     FCanvasTriangleItem Mark(FVector2D(Cx, Y + Hgt + 2.0f * Ui), FVector2D(Cx - 7.0f * Ui, Y + Hgt + 12.0f * Ui), FVector2D(Cx + 7.0f * Ui, Y + Hgt + 12.0f * Ui), GWhiteTexture);
-    Mark.SetColor(Yellow);
+    Mark.SetColor(HudYellow);
     Canvas->DrawItem(Mark);
     Box(Cx - 26.0f * Ui, Y + Hgt + 14.0f * Ui, 52.0f * Ui, 22.0f * Ui, Dark);
-    Label(FString::FromInt(FMath::RoundToInt(Bearing) % 360), Cx, Y + Hgt + 15.0f * Ui, 0.95f, Yellow, true);
+    Label(FString::FromInt(FMath::RoundToInt(Bearing) % 360), Cx, Y + Hgt + 15.0f * Ui, 0.95f, HudYellow, true);
 }
 
 // ------------------------------------------------------------------ minimap (upar-daayein) + ALIVE / KILLED
@@ -129,9 +129,9 @@ void ASBGameHUD::DrawMinimap(const FVector2D& UV, float ViewYaw)
         Canvas->DrawTile(MapTex, Pos.X, Pos.Y, BoxSz, BoxSz, U0 * TS, V0 * TS, Span * TS, Span * TS, BLEND_Opaque);
         const FVector2D Me = Pos + FVector2D((UV.X - U0) / Span, (UV.Y - V0) / Span) * BoxSz;
         DrawSoundMarks(Pos, BoxSz, Me, U0, V0, Span);
-        DrawArrow(Me, ViewYaw, 10.0f * Ui, Yellow);
+        DrawArrow(Me, ViewYaw, 10.0f * Ui, HudYellow);
     }
-    Label(TEXT("N"), Pos.X + BoxSz * 0.5f, Pos.Y + 2.0f * Ui, 0.8f, Red, true);
+    Label(TEXT("N"), Pos.X + BoxSz * 0.5f, Pos.Y + 2.0f * Ui, 0.8f, HudRed, true);
 
     // ALIVE / KILLED
     int32 Alive = 0;
@@ -162,10 +162,10 @@ void ASBGameHUD::DrawFullMap(const FVector2D& UV, float ViewYaw)
     {
         Canvas->DrawTile(MapTex, Pos.X, Pos.Y, Size, Size, 0, 0, MapTex->GetSizeX(), MapTex->GetSizeY(), BLEND_Opaque);
     }
-    DrawArrow(Pos + UV * Size, ViewYaw, 16.0f * Ui, Yellow);
+    DrawArrow(Pos + UV * Size, ViewYaw, 16.0f * Ui, HudYellow);
     Label(TEXT("MAP  (press M to close)"), Pos.X, Pos.Y - 26.0f * Ui, 1.1f, White);
     const int32 Col = FMath::Clamp(int32(UV.X * 10.0f), 0, 9), Row = FMath::Clamp(int32(UV.Y * 10.0f), 0, 9);
-    Label(FString::Printf(TEXT("You are here: %c%d"), TEXT("ABCDEFGHIJ")[Col], Row + 1), Pos.X + Size - 200.0f * Ui, Pos.Y - 26.0f * Ui, 1.1f, Yellow);
+    Label(FString::Printf(TEXT("You are here: %c%d"), TEXT("ABCDEFGHIJ")[Col], Row + 1), Pos.X + Size - 200.0f * Ui, Pos.Y - 26.0f * Ui, 1.1f, HudYellow);
 }
 
 // ------------------------------------------------------------------ upar-baayein: FPS / ping + team
@@ -185,7 +185,7 @@ void ASBGameHUD::DrawTopLeft(const ASBWalkerCharacter* Me)
     Label(PlayerName, X + 30.0f * Ui, Y + 3.0f * Ui, 0.9f, White);
     const float Hp = Me ? FMath::Clamp(Me->Health / FMath::Max(Me->MaxHealth, 1.0f), 0.0f, 1.0f) : 1.0f;
     Box(X + 30.0f * Ui, Y + 27.0f * Ui, Wd - 40.0f * Ui, 6.0f * Ui, Dark);
-    Box(X + 30.0f * Ui, Y + 27.0f * Ui, (Wd - 40.0f * Ui) * Hp, 6.0f * Ui, Hp < 0.3f ? Red : White);
+    Box(X + 30.0f * Ui, Y + 27.0f * Ui, (Wd - 40.0f * Ui) * Hp, 6.0f * Ui, Hp < 0.3f ? HudRed : White);
 }
 
 // ------------------------------------------------------------------ neeche-beech: health, boost, hathiyar, kit
@@ -198,7 +198,7 @@ void ASBGameHUD::DrawBottom(const ASBWalkerCharacter* Me)
     // health
     const float Hp = Me ? FMath::Clamp(Me->Health / FMath::Max(Me->MaxHealth, 1.0f), 0.0f, 1.0f) : 1.0f;
     Box(Cx - BarW * 0.5f - 2.0f, BarY - 2.0f, BarW + 4.0f, BarH + 4.0f, Dark);
-    Box(Cx - BarW * 0.5f, BarY, BarW * Hp, BarH, Hp < 0.3f ? Red : White);
+    Box(Cx - BarW * 0.5f, BarY, BarW * Hp, BarH, Hp < 0.3f ? HudRed : White);
     Label(FString::Printf(TEXT("%d"), FMath::RoundToInt(Me ? Me->Health : 100.0f)), Cx, BarY + BarH + 3.0f * Ui, 0.75f, Soft, true);
 
     // boost: 4 tukde
@@ -222,9 +222,9 @@ void ASBGameHUD::DrawBottom(const ASBWalkerCharacter* Me)
         Box(X, SlotY, SlotW, 2.0f * Ui, Soft);
         Label(Names[i], X + 8.0f * Ui, SlotY + 4.0f * Ui, 0.8f, Soft);
         const bool bGun = (i == 0 && Me && Me->bHasMac10);
-        if (bGun) { Box(X, SlotY, SlotW, 2.0f * Ui, Yellow); }
+        if (bGun) { Box(X, SlotY, SlotW, 2.0f * Ui, HudYellow); }
         Label(bGun ? TEXT("MAC-10") : TEXT("EMPTY"), X + SlotW * 0.5f, SlotY + 10.0f * Ui, 1.0f, bGun ? White : Soft, true);
-        Label(bGun ? FString::Printf(TEXT("%d / %d"), Me->Mag, Me->Ammo) : FString(TEXT("0 / 0")), X + SlotW * 0.5f, SlotY + 32.0f * Ui, 0.75f, bGun ? Yellow : Soft, true);
+        Label(bGun ? FString::Printf(TEXT("%d / %d"), Me->Mag, Me->Ammo) : FString(TEXT("0 / 0")), X + SlotW * 0.5f, SlotY + 32.0f * Ui, 0.75f, bGun ? HudYellow : Soft, true);
     }
     Box(Cx - 40.0f * Ui, SlotY - 30.0f * Ui, 80.0f * Ui, 24.0f * Ui, Shade);
     Label(TEXT("PISTOL"), Cx, SlotY - 27.0f * Ui, 0.8f, Soft, true);
@@ -271,7 +271,7 @@ void ASBGameHUD::DrawVehicle(const ASBRideable* Vehicle)
         Label(TEXT("FUEL"), X + 12.0f * Ui, Y + 84.0f * Ui, 0.7f, Soft);
         const float F = FMath::Clamp(Vehicle->Fuel / 100.0f, 0.0f, 1.0f);
         Box(X + 60.0f * Ui, Y + 89.0f * Ui, Wd - 75.0f * Ui, 8.0f * Ui, Dark);
-        Box(X + 60.0f * Ui, Y + 89.0f * Ui, (Wd - 75.0f * Ui) * F, 8.0f * Ui, F < 0.2f ? Red : Yellow);
+        Box(X + 60.0f * Ui, Y + 89.0f * Ui, (Wd - 75.0f * Ui) * F, 8.0f * Ui, F < 0.2f ? HudRed : HudYellow);
     }
     Label(TEXT("[E] EXIT VEHICLE"), Canvas->ClipX * 0.5f + 320.0f * Ui, H * 0.55f, 0.95f, White, false);
 }
@@ -284,7 +284,7 @@ void ASBGameHUD::DrawInteract(const ASBWalkerCharacter* Me)
     {
         const float X = Canvas->ClipX * 0.5f + 160.0f * Ui, Y = Canvas->ClipY * 0.55f + 48.0f * Ui;
         Box(X, Y, 300.0f * Ui, 40.0f * Ui, Dark);
-        Box(X + 8.0f * Ui, Y + 7.0f * Ui, 26.0f * Ui, 26.0f * Ui, Yellow);
+        Box(X + 8.0f * Ui, Y + 7.0f * Ui, 26.0f * Ui, 26.0f * Ui, HudYellow);
         Label(TEXT("F"), X + 21.0f * Ui, Y + 10.0f * Ui, 1.0f, FLinearColor::Black, true);
         Label(FString::Printf(TEXT("PICK UP  %s"), *Loot->DisplayName()), X + 44.0f * Ui, Y + 10.0f * Ui, 1.0f, White);
     }
@@ -376,8 +376,8 @@ void ASBGameHUD::DrawHUD()
         {
             const int32 L = FMath::CeilToInt(It->WaitLeft());
             Box(Cx0 - 200.0f * Ui, 90.0f * Ui, 400.0f * Ui, 70.0f * Ui, Dark);
-            Label(TEXT("WAITING AREA  -  JAHAZ GHAT"), Cx0, 96.0f * Ui, 0.8f, Soft, true);
-            Label(FString::Printf(TEXT("MATCH STARTS IN  0:%02d"), L), Cx0, 120.0f * Ui, 1.2f, Yellow, true);
+            Label(TEXT("PRATIKSHA TAPU  -  WARM UP (NO DAMAGE)"), Cx0, 96.0f * Ui, 0.8f, Soft, true);
+            Label(FString::Printf(TEXT("MATCH STARTS IN  0:%02d"), L), Cx0, 120.0f * Ui, 1.2f, HudYellow, true);
             continue;
         }
         if (It->GetPhase() == 1)                                  // cinematic: bada title
@@ -393,7 +393,7 @@ void ASBGameHUD::DrawHUD()
         const int32 Left = FMath::CeilToInt(It->TimeLeft());
         Box(Cx - 260.0f * Ui, Y, 520.0f * Ui, 86.0f * Ui, Dark);
         Label(TEXT("ON THE SHIP TO ANDHERA DWEEP"), Cx, Y + 8.0f * Ui, 0.9f, Soft, true);
-        Box(Cx - 150.0f * Ui, Y + 38.0f * Ui, 34.0f * Ui, 34.0f * Ui, Yellow);
+        Box(Cx - 150.0f * Ui, Y + 38.0f * Ui, 34.0f * Ui, 34.0f * Ui, HudYellow);
         Label(TEXT("F"), Cx - 133.0f * Ui, Y + 43.0f * Ui, 1.1f, FLinearColor::Black, true);
         Label(FString::Printf(TEXT("JUMP OFF    (auto in %d:%02d)"), Left / 60, Left % 60), Cx - 106.0f * Ui, Y + 44.0f * Ui, 1.05f, White);
     }
@@ -450,7 +450,7 @@ void ASBGameHUD::DrawCombat(const ASBWalkerCharacter* Me)
     // goli lagi: X (maar diya = laal)
     if (Now - Me->HitMarkerTime < 0.18)
     {
-        const FLinearColor C = Me->bLastHitKill ? Red : (Me->bLastHitHead ? Yellow : White);
+        const FLinearColor C = Me->bLastHitKill ? HudRed : (Me->bLastHitHead ? HudYellow : White);
         for (int32 i = 0; i < 4; ++i)
         {
             const float Sx = (i % 2 == 0) ? 1.0f : -1.0f, Sy = (i < 2) ? 1.0f : -1.0f;
@@ -461,11 +461,11 @@ void ASBGameHUD::DrawCombat(const ASBWalkerCharacter* Me)
     {
         Label(TEXT("RELOADING"), Cx, Cy + 40.0f * Ui, 0.85f, White, true);
         Box(Cx - 60.0f * Ui, Cy + 62.0f * Ui, 120.0f * Ui, 4.0f * Ui, Dark);
-        Box(Cx - 60.0f * Ui, Cy + 62.0f * Ui, 120.0f * Ui * Me->ReloadProgress(), 4.0f * Ui, Yellow);
+        Box(Cx - 60.0f * Ui, Cy + 62.0f * Ui, 120.0f * Ui * Me->ReloadProgress(), 4.0f * Ui, HudYellow);
     }
     else if (Me->bHasMac10 && Me->Mag == 0)
     {
-        Label(Me->Ammo > 0 ? TEXT("PRESS R TO RELOAD") : TEXT("NO AMMO"), Cx, Cy + 40.0f * Ui, 0.85f, Red, true);
+        Label(Me->Ammo > 0 ? TEXT("PRESS R TO RELOAD") : TEXT("NO AMMO"), Cx, Cy + 40.0f * Ui, 0.85f, HudRed, true);
     }
     // chot: kinaare laal + kis taraf se
     const float Hurt = 1.0f - float(Now - Me->DamagedTime) / 0.6f;
@@ -502,7 +502,7 @@ void ASBGameHUD::DrawMatch(const ASBWalkerCharacter* Me)
     for (const FSBKillLine& K : D->Feed)
     {
         Box(22.0f * Ui, FY, 380.0f * Ui, 24.0f * Ui, Shade);
-        Label(K.Text, 30.0f * Ui, FY + 4.0f * Ui, 0.75f, K.bPlayer ? Yellow : White);
+        Label(K.Text, 30.0f * Ui, FY + 4.0f * Ui, 0.75f, K.bPlayer ? HudYellow : White);
         FY += 28.0f * Ui;
     }
     // nateeja
@@ -512,12 +512,12 @@ void ASBGameHUD::DrawMatch(const ASBWalkerCharacter* Me)
         Box(0, H * 0.30f, W, 210.0f * Ui, FLinearColor(0, 0, 0, 0.75f));
         if (D->PlayerRank == 1)
         {
-            Label(TEXT("#1  -  LAST ONE STANDING"), Cx, H * 0.30f + 30.0f * Ui, 1.8f, Yellow, true, true);
+            Label(TEXT("#1  -  LAST ONE STANDING"), Cx, H * 0.30f + 30.0f * Ui, 1.8f, HudYellow, true, true);
             Label(TEXT("You survived the night on Andhera Dweep"), Cx, H * 0.30f + 95.0f * Ui, 1.0f, White, true);
         }
         else
         {
-            Label(TEXT("YOU DIED"), Cx, H * 0.30f + 30.0f * Ui, 1.8f, Red, true, true);
+            Label(TEXT("YOU DIED"), Cx, H * 0.30f + 30.0f * Ui, 1.8f, HudRed, true, true);
             Label(FString::Printf(TEXT("Rank  #%d  of  %d"), D->PlayerRank, D->TotalCount()), Cx, H * 0.30f + 95.0f * Ui, 1.1f, White, true);
         }
         Label(FString::Printf(TEXT("Kills: %d        Returning to lobby in %d..."), Me ? Me->Kills : 0, FMath::CeilToInt(D->SecondsToLobby())), Cx, H * 0.30f + 140.0f * Ui, 0.9f, Soft, true);

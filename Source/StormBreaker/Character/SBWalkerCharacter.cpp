@@ -7,6 +7,7 @@
 #include "Environment/SBRideable.h"
 #include "Gameplay/SBLoot.h"
 #include "Gameplay/SBBots.h"
+#include "Gameplay/SBShipDrop.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -581,6 +582,7 @@ bool ASBWalkerCharacter::FireShot(const FVector& Start, const FVector& Dir)
 void ASBWalkerCharacter::ReceiveHit(float Damage, bool bHead, ASBWalkerCharacter* From)
 {
     if (bDead) { return; }
+    if (ASBShipDrop::IsWarmup(GetWorld())) { DamagedTime = FPlatformTime::Seconds(); return; }   // island par sirf practice
     static const float Cut[4] = { 0.0f, 0.30f, 0.40f, 0.55f };       // Lv.1/2/3 kitna bachata hai
     Damage *= 1.0f - Cut[FMath::Clamp(bHead ? HelmetLv : VestLv, 0, 3)];
     Health -= Damage;

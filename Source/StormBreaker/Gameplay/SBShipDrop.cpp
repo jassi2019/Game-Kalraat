@@ -13,6 +13,8 @@
 #include "Camera/CameraActor.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Misc/CommandLine.h"
+#include "Gameplay/SBLoot.h"
+#include "EngineUtils.h"
 
 ASBShipDrop::ASBShipDrop()
 {
@@ -106,8 +108,18 @@ void ASBShipDrop::BeginPlay()
     SetActorHiddenInGame(true);                 // waiting ke dauran ship nahi dikhta
 }
 
+bool ASBShipDrop::IsWarmup(const UWorld* World)
+{
+    if (!World) { return false; }
+    for (TActorIterator<ASBShipDrop> It(World); It; ++It) { if (It->Phase == 0) { return true; } }
+    return false;
+}
+
 void ASBShipDrop::Board(ASBWalkerCharacter* W)
 {
+    // BGMI jaisa: island ka saaman island par hi chhoot jaata hai, sab khaali haath shuru karte hain
+    W->bHasMac10 = false; W->Mag = 0; W->Ammo = 0; W->HelmetLv = 0; W->VestLv = 0; W->Bandages = 0;
+    W->Health = W->MaxHealth;
     Passenger = W;
     bEverBoarded = true;
     W->GetCharacterMovement()->StopMovementImmediately();
@@ -166,7 +178,7 @@ void ASBShipDrop::Tick(float DeltaSeconds)
     PhaseTime += DeltaSeconds;
     APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0);
 
-    // ---------- 0: waiting area (Jahaz Ghat), countdown
+    // ---------- 0: waiting island (Pratiksha Tapu), countdown
     if (Phase == 0)
     {
         ASBWalkerCharacter* W = Cast<ASBWalkerCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
@@ -177,7 +189,19 @@ void ASBShipDrop::Tick(float DeltaSeconds)
             FVector At = WaitSpot + FVector(0, 0, 2000.0f);
             if (GetWorld()->LineTraceSingleByObjectType(Hit, At, WaitSpot - FVector(0, 0, 3000.0f), FCollisionObjectQueryParams(ECC_WorldStatic), Q)) { At = Hit.ImpactPoint + FVector(0, 0, 100.0f); }
             W->SetActorLocation(At, false, nullptr, ETeleportType::TeleportPhysics);
-            W->ShowMessage(TEXT("Waiting area - the ship leaves soon"));
+            W->ShowMessage(TEXT("Pratiksha Tapu - pick a gun and warm up! (no damage here)"));
+            // island par bandook + goli bikhero (gol ghere mein)
+            for (int32 i = 0; i < WaitGuns; ++i)
+            {
+                const float A = 2.0f * PI * (i + 0.5f) / FMath::Max(WaitGuns, 1);
+                const FVector XY = WaitSpot + FVector(FMath::Cos(A), FMath::Sin(A), 0.0f) * 1800.0f;
+                FHitResult G;
+                if (!GetWorld()->LineTraceSingleByObjectType(G, XY + FVector(0, 0, 2500.0f), XY - FVector(0, 0, 3000.0f), FCollisionObjectQueryParams(ECC_WorldStatic), Q)) { continue; }
+                FActorSpawnParameters SP; SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+                if (ASBLootPickup* Gun = GetWorld()->SpawnActor<ASBLootPickup>(G.ImpactPoint + FVector(0, 0, 8.0f), FRotator(0, FMath::RadiansToDegrees(A), 0), SP)) { Gun->Setup(ESBItem::Mac10, 1, 1); }
+                const FVector Side(FMath::Cos(A + 0.08f), FMath::Sin(A + 0.08f), 0.0f);
+                if (ASBLootPickup* Box = GetWorld()->SpawnActor<ASBLootPickup>(G.ImpactPoint + Side * 0.0f + FVector(FMath::Cos(A + 1.57f) * 120.0f, FMath::Sin(A + 1.57f) * 120.0f, 8.0f), FRotator::ZeroRotator, SP)) { Box->Setup(ESBItem::Ammo, 1, 90); }
+            }
         }
         if (W && W->GetCharacterMovement()->MovementMode != MOVE_None)
         {

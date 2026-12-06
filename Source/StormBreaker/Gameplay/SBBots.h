@@ -36,6 +36,11 @@ public:
     UPROPERTY(EditAnywhere, Category = "KAALRAAT|Bot")
     float SightRange = 7500.0f;
 
+    /** Pratiksha Tapu par: bas ghoomo/koodo, ladai nahi. */
+    bool bWarmup = false;
+    FVector WarmupCenter = FVector::ZeroVector;
+    float WarmupRadius = 4000.0f;
+
     /** Goli ki awaaz suni. */
     void OnNoise(ASBWalkerCharacter* Shooter, const FVector& At);
 
@@ -171,6 +176,10 @@ public:
 
 private:
     void SpawnBots();
+    void SpawnWarmupBots();
+    void ClearWarmupBots();
+    TArray<TWeakObjectPtr<ASBBotCharacter>> WarmupBots;
+    bool bWarmupSpawned = false;
     void FinishMatch();
 
     bool bSpawned = false;
