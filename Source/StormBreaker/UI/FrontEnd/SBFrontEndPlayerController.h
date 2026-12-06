@@ -48,6 +48,7 @@ public:
 protected:
     virtual void BeginPlay() override;
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+    virtual void PlayerTick(float DeltaTime) override;
 
 private:
     void ShowSplash();
@@ -93,6 +94,13 @@ private:
     double ToastUntil = 0.0;
     FString ToastText;
     bool bTitleReady = false;
+    // lobby ka 3D: camera ka halka hilna, character ghumana (mouse kheench kar)
+    TWeakObjectPtr<class ACameraActor> LobbyCam;
+    TWeakObjectPtr<class ASkeletalMeshActor> LobbyChar;
+    FVector CamBase = FVector::ZeroVector;
+    FRotator CamRotBase = FRotator::ZeroRotator;
+    float CharYawBase = 0.0f;
+    float CharSpin = 0.0f;
     FTimerHandle SplashTimer;
     FTimerHandle MatchTimer;
 };

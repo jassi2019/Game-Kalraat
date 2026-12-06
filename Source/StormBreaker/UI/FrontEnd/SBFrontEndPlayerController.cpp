@@ -37,6 +37,8 @@
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/SOverlay.h"
 #include "Widgets/Text/STextBlock.h"
+#include "Widgets/SLeafWidget.h"
+#include "Rendering/DrawElements.h"
 
 namespace
 {
@@ -110,6 +112,72 @@ namespace
             ];
     }
 }
+
+// ---------------------------------------------------------------- lobby ka parda: udti chingaariyan + character ghumana
+class SLobbyBackdrop : public SLeafWidget
+{
+public:
+    SLATE_BEGIN_ARGS(SLobbyBackdrop) {}
+        SLATE_ARGUMENT(TFunction<void(float)>, OnDrag)
+    SLATE_END_ARGS()
+
+    void Construct(const FArguments& Args)
+    {
+        OnDrag = Args._OnDrag;
+        // har frame dobara banao (chingaariyan chalti rahein)
+        RegisterActiveTimer(0.0f, FWidgetActiveTimerDelegate::CreateLambda([](double, float) { return EActiveTimerReturnType::Continue; }));
+    }
+
+    virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(64.0f, 64.0f); }
+
+    virtual int32 OnPaint(const FPaintArgs& Args, const FGeometry& Geo, const FSlateRect& Clip, FSlateWindowElementList& Out,
+        int32 Layer, const FWidgetStyle& Style, bool bParentEnabled) const override
+    {
+        const FSlateBrush* White = FCoreStyle::Get().GetBrush("WhiteBrush");
+        const FVector2D Sz = Geo.GetLocalSize();
+        const double T = FPlatformTime::Seconds();
+        auto R = [](int32 i, int32 k) { const float V = FMath::Sin(i * 12.9898f + k * 78.233f) * 43758.5453f; return V - FMath::FloorToFloat(V); };
+        for (int32 i = 0; i < 46; ++i)
+        {
+            const float Speed = 22.0f + R(i, 2) * 46.0f;                       // px/s upar
+            const float Life = float(Sz.Y) * 0.8f / Speed;
+            const float P = FMath::Fmod(float(T) + R(i, 3) * Life, Life) / Life;   // 0..1
+            const float X = R(i, 1) * float(Sz.X) + FMath::Sin(float(T) * 0.9f + i) * 26.0f * P;
+            const float Y = float(Sz.Y) * (1.02f - P * 0.8f);
+            const float A = FMath::Sin(P * PI) * (0.35f + 0.55f * R(i, 4));
+            const float S = 2.0f + R(i, 5) * 3.5f;
+            FSlateDrawElement::MakeBox(Out, Layer, Geo.ToPaintGeometry(FVector2f(S, S), FSlateLayoutTransform(FVector2f(X, Y))),
+                White, ESlateDrawEffect::None, FLinearColor(1.0f, 0.45f + 0.25f * R(i, 6), 0.12f, A));
+        }
+        return Layer;
+    }
+
+    virtual FReply OnMouseButtonDown(const FGeometry& Geo, const FPointerEvent& E) override
+    {
+        if (E.GetEffectingButton() != EKeys::LeftMouseButton) { return FReply::Unhandled(); }
+        bDrag = true;
+        LastX = E.GetScreenSpacePosition().X;
+        return FReply::Handled().CaptureMouse(SharedThis(this));
+    }
+    virtual FReply OnMouseMove(const FGeometry& Geo, const FPointerEvent& E) override
+    {
+        if (!bDrag || !HasMouseCapture()) { return FReply::Unhandled(); }
+        const float X = E.GetScreenSpacePosition().X;
+        if (OnDrag) { OnDrag(X - LastX); }
+        LastX = X;
+        return FReply::Handled();
+    }
+    virtual FReply OnMouseButtonUp(const FGeometry& Geo, const FPointerEvent& E) override
+    {
+        bDrag = false;
+        return FReply::Handled().ReleaseMouseCapture();
+    }
+
+private:
+    TFunction<void(float)> OnDrag;
+    bool bDrag = false;
+    float LastX = 0.0f;
+};
 
 ASBFrontEndPlayerController::ASBFrontEndPlayerController()
 {
@@ -296,9 +364,37 @@ void ASBFrontEndPlayerController::UseLobbyCamera()
 {
     for (TActorIterator<ACameraActor> It(GetWorld()); It; ++It)
     {
-        if (It->ActorHasTag(TEXT("LobbyCam"))) { SetViewTargetWithBlend(*It, 0.0f); break; }
+        if (It->ActorHasTag(TEXT("LobbyCam")))
+        {
+            SetViewTargetWithBlend(*It, 0.0f);
+            if (!LobbyCam.IsValid()) { LobbyCam = *It; CamBase = It->GetActorLocation(); CamRotBase = It->GetActorRotation(); }
+            break;
+        }
+    }
+    for (TActorIterator<ASkeletalMeshActor> It(GetWorld()); It; ++It)
+    {
+        if (It->ActorHasTag(TEXT("LobbyChar")) && !LobbyChar.IsValid()) { LobbyChar = *It; CharYawBase = It->GetActorRotation().Yaw; }
     }
     UpdateLobbyCharacter();
+}
+
+void ASBFrontEndPlayerController::PlayerTick(float DeltaTime)
+{
+    Super::PlayerTick(DeltaTime);
+    const float T = GetWorld()->GetTimeSeconds();
+    // camera: dheere-dheere saans leta hua (film jaisa)
+    if (ACameraActor* Cam = LobbyCam.Get())
+    {
+        Cam->SetActorLocationAndRotation(
+            CamBase + FVector(FMath::Sin(T * 0.21f) * 10.0f, FMath::Sin(T * 0.17f) * 18.0f, FMath::Sin(T * 0.27f) * 5.0f),
+            CamRotBase + FRotator(FMath::Sin(T * 0.19f) * 0.5f, FMath::Sin(T * 0.23f) * 0.7f, 0.0f));
+    }
+    // character: mouse se ghumaya hua, chhodne par dheere wapas
+    if (ASkeletalMeshActor* Char = LobbyChar.Get())
+    {
+        CharSpin = FMath::FInterpTo(CharSpin, 0.0f, DeltaTime, 0.35f);
+        Char->SetActorRotation(FRotator(0.0f, CharYawBase + CharSpin, 0.0f));
+    }
 }
 
 // ---------------------------------------------------------------- STUDIO SPLASH
@@ -639,14 +735,65 @@ void ASBFrontEndPlayerController::ShowLobby()
     {
         return SNew(SButton).ButtonStyle(&NoBorder()).OnClicked_Lambda([this]() { Toast(TEXT("Squad invites coming soon")); return FReply::Handled(); })
             [
-                SNew(SVerticalBox)
-                + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[ Icon(TEXT("T_FE_Ico_Plus"), 54.0f, FLinearColor(1, 1, 1, 0.75f)) ]
-                + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 6, 0, 0)[ Txt(TEXT("Invite"), 13, TextDim) ]
+                SNew(SBorder).BorderImage(Round(FLinearColor(0.02f, 0.03f, 0.06f, 0.35f), 10.0f, FLinearColor(1, 1, 1, 0.22f), 1.0f)).Padding(0)
+                [
+                    SNew(SBox).WidthOverride(120.0f).HeightOverride(180.0f).HAlign(HAlign_Center).VAlign(VAlign_Center)
+                    [
+                        SNew(SVerticalBox)
+                        + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[ Icon(TEXT("T_FE_Ico_Plus"), 40.0f, FLinearColor(1.0f, 0.76f, 0.16f, 0.9f)) ]
+                        + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 8, 0, 0)[ Txt(TEXT("INVITE"), 12, TextWhite) ]
+                    ]
+                ]
             ];
     };
 
+    const float Pi2 = 2.0f * PI;
     SetScreen(
         SNew(SOverlay)
+        // ---------- sabse neeche: chingaariyan + mouse se character ghumana
+        + SOverlay::Slot()
+        [
+            SNew(SLobbyBackdrop).OnDrag([this](float Dx) { CharSpin = FMath::Clamp(CharSpin + Dx * 0.45f, -180.0f, 180.0f); })
+        ]
+        // ---------- upar/neeche andhera (text saaf padhe, film jaisa)
+        + SOverlay::Slot().VAlign(VAlign_Top)[ SNew(SBox).HeightOverride(190.0f).Visibility(EVisibility::HitTestInvisible)[ SNew(SImage).Image(Brush(TEXT("T_FE_GradDown"))) ] ]
+        + SOverlay::Slot().VAlign(VAlign_Bottom)[ SNew(SBox).HeightOverride(260.0f).Visibility(EVisibility::HitTestInvisible)[ SNew(SImage).Image(Brush(TEXT("T_FE_GradUp"))) ] ]
+        // ---------- upar-beech: chhota logo
+        + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(0.0f, 6.0f, 0.0f, 0.0f)
+        [
+            SNew(SBox).WidthOverride(250.0f).HeightOverride(88.0f).Visibility(EVisibility::HitTestInvisible)[ SNew(SImage).Image(Brush(TEXT("T_FE_Logo"))) ]
+        ]
+        // ---------- character ke pairon ke paas: naam ki plate
+        + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0.0f, 0.0f, 0.0f, 92.0f)
+        [
+            SNew(SBorder).Visibility(EVisibility::HitTestInvisible).BorderImage(Round(FLinearColor(0.0f, 0.0f, 0.0f, 0.55f), 14.0f, FLinearColor(1.0f, 0.76f, 0.16f, 0.6f), 1.0f)).Padding(FMargin(16.0f, 4.0f))
+            [
+                SNew(SHorizontalBox)
+                + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 8, 0)
+                [
+                    SNew(SBorder).BorderImage(Round(Yellow, 3.0f)).Padding(FMargin(5.0f, 0.0f))
+                    [
+                        SNew(STextBlock).Text_Lambda([this]() { return FText::FromString(FString::Printf(TEXT("%d"), Profile ? Profile->Level : 1)); }).Font(Font(11)).ColorAndOpacity(TextDark)
+                    ]
+                ]
+                + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+                [
+                    SNew(STextBlock).Text_Lambda([this]() { return FText::FromString(Profile ? Profile->PlayerName : FString()); }).Font(Font(15)).ColorAndOpacity(TextWhite)
+                ]
+                + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(10, 0, 0, 0)
+                [
+                    Txt(TEXT("< drag to rotate >"), 10, TextDim, TEXT("Regular"))
+                ]
+            ]
+        ]
+        // ---------- baayen-neeche: Season banner
+        + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(18.0f, 0.0f, 0.0f, 64.0f)
+        [
+            SNew(SButton).ButtonStyle(&NoBorder()).ContentPadding(0).OnClicked_Lambda([this]() { Toast(TEXT("Season 1: Kaalraat Utsav - survive the night!")); return FReply::Handled(); })
+            [
+                SNew(SBox).WidthOverride(330.0f).HeightOverride(137.0f)[ SNew(SImage).Image(Brush(TEXT("T_FE_Banner_S1"))) ]
+            ]
+        ]
         // ---------- upar-baayen: avatar, naam, level, XP
         + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(18.0f, 14.0f)
         [
@@ -760,8 +907,17 @@ void ASBFrontEndPlayerController::ShowLobby()
             ]
             + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
             [
-                YellowButton(TAttribute<FText>::CreateWeakLambda(this, [this]() { return FText::FromString(MatchingStart >= 0.0 ? TEXT("CANCEL") : TEXT("START")); }),
-                    FOnClicked::CreateWeakLambda(this, [this]() { ToggleMatching(); return FReply::Handled(); }), 38, 330.0f, 92.0f)
+                SNew(SOverlay)
+                + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(-70.0f, -40.0f)
+                [
+                    SNew(SImage).Visibility(EVisibility::HitTestInvisible).Image(Brush(TEXT("T_FE_Glow")))
+                    .ColorAndOpacity_Lambda([Pi2]() { return FSlateColor(FLinearColor(1, 1, 1, 0.45f + 0.35f * FMath::Sin(float(FPlatformTime::Seconds()) * Pi2 * 0.6f))); })
+                ]
+                + SOverlay::Slot()
+                [
+                    YellowButton(TAttribute<FText>::CreateWeakLambda(this, [this]() { return FText::FromString(MatchingStart >= 0.0 ? TEXT("CANCEL") : TEXT("START")); }),
+                        FOnClicked::CreateWeakLambda(this, [this]() { ToggleMatching(); return FReply::Handled(); }), 38, 330.0f, 92.0f)
+                ]
             ]
         ]
         // ---------- neeche-daayen: menu bar
