@@ -19,4 +19,8 @@ public:
     ASBGameModeBase();
 
     virtual void StartPlay() override;
+
+    /** true = ship nahi, seedha zameen par (test ke liye). Command line: -NoShip */
+    UPROPERTY(EditAnywhere, Category = "KAALRAAT")
+    bool bSkipShip = false;
 };

@@ -92,16 +92,31 @@ def thatch(w, d, base, rise, over, thick=0.42, mat="Roof_Thatch"):
         for i in range(nx): a = j * (nx + 1) + i; F.append((a, a + 1, a + nx + 2, a + nx + 1))
     return mesh_obj("thatch", V, F, mat, 2.2, thick)
 def house(name, w, d, floors=1, roof='thatch', veranda=True, dark=False, ruin=False):
-    wall = "Wall_MudDark" if dark else "Wall_Mud"; ph = 0.4; hgt = 2.15 * floors + (0.15 if floors > 1 else 0)
+    wall = "Wall_MudDark" if dark else "Wall_Mud"; ph = 0.4; hgt = 2.55 if floors == 1 else 2.15 * floors + 0.15      # ek manzil: oonchi deewar (chhat ke kinare ke neeche insaan nikal sake)
     organic(cube(w + 1.6, d + (3.4 if veranda else 1.6), ph, (0, -1.0 if veranda else 0, -0.08), "Plinth", 1.6), 0.14, 1, 0.06)              # lipa hua chabutra (otla)
     if ruin:
         for (sx, sy, lx, ly, hh) in [(w, 0.5, 0, d / 2, 2.0), (0.5, d, -w / 2, 0, 1.2), (w * 0.45, 0.5, -w * 0.27, -d / 2, 1.7), (0.5, d * 0.5, w / 2, d * 0.25, 2.3)]:
             o = taper_box(sx, sy, hh, (lx, ly, ph), wall, 0.1); organic(o, 0.12, 2, 0.22, 0.04)
         organic(cube(1.6, 1.2, 0.5, (w * 0.2, -d * 0.2, ph), "Wall_MudDark", 1.5, 0.4), 0.2, 2, 0.2); return finish(name)
-    organic(taper_box(w, d, hgt, (0, 0, ph), wall), 0.16, 2, 0.07, 0.02)
-    organic(taper_box(w + 0.07, d + 0.07, 0.75, (0, 0, ph), "Dado_Geru", 0.1), 0.16, 2, 0.07, 0.02)                                         # geru ki patti
-    rise = d * (0.5 if roof == 'thatch' else 0.3); over = 0.95 if roof == 'thatch' else 0.6; base = ph + hgt
-    x, y = w / 2, d / 2
+    # --- khokhla ghar: 4 deewaren (aage darwaze ki khuli jagah), andar farsh -> khiladi andar ja sake
+    x, y = w / 2, d / 2; t = 0.32; dx = -w * 0.14; dw = 1.35; dh = 2.0
+    def wall_piece(sx, sy, cx, cy, z0, hh, mat, batter=0.05):
+        if sx > 0.05 and sy > 0.05 and hh > 0.05: organic(taper_box(sx, sy, hh, (cx, cy, z0), mat, batter), 0.08, 1, 0.035, 0.015)
+    def ring(mat, hh, grow=0.0, batter=0.05):
+        g = grow
+        wall_piece(w + g, t + g, 0, y - t / 2, ph, hh, mat, batter)                                                         # peeche
+        wall_piece(t + g, d - 2 * t, -x + t / 2, 0, ph, hh, mat, batter); wall_piece(t + g, d - 2 * t, x - t / 2, 0, ph, hh, mat, batter)   # baayen/daayen
+        lw = (dx - dw / 2) + x; rw = x - (dx + dw / 2)                                                                     # aage: darwaze ke dono taraf
+        wall_piece(lw + g, t + g, -x + lw / 2, -y + t / 2, ph, hh, mat, batter); wall_piece(rw + g, t + g, x - rw / 2, -y + t / 2, ph, hh, mat, batter)
+        if hh > dh: wall_piece(dw + 0.1, t + g, dx, -y + t / 2, ph + dh, hh - dh, mat, batter)                             # darwaze ke upar
+    ring(wall, hgt)
+    ring("Dado_Geru", 0.75, 0.07, 0.03)                                                                                    # geru ki patti
+    organic(cube(w - 2 * t + 0.1, d - 2 * t + 0.1, 0.1, (0, 0, ph - 0.1), "Plinth", 1.4), 0.03, 1, 0.01)                 # andar ka farsh
+    organic(cube(1.0, 0.6, 0.55, (x - t - 0.6, y - t - 0.35, ph), "Wall_MudDark", 1.0), 0.08, 1, 0.03)                   # chulha / mitti ka chabutra
+    if floors > 1: cube(w - 2 * t, d - 2 * t, 0.15, (0, 0, ph + 2.2), "Wood", 1.2)                                        # upar ki manzil ka farsh (chhat)
+    else: cube(w - 2 * t, d - 2 * t, 0.06, (0, 0, ph + hgt - 0.06), "Wood", 1.2)                                         # andar ki chhat (balli wala)
+    leaf = cube(0.82, 0.07, 1.8, (dx - dw / 2 + 0.06, -y + t + 0.41, ph), "Door", 1.2); leaf.rotation_euler.z = math.radians(90)   # khula darwaza (andar ki taraf)
+    rise = d * (0.5 if roof == 'thatch' else 0.3); over = 0.6; base = ph + hgt                                         # chhat kam latke (darwaze ke saamne ~2 m jagah)
     organic(mesh_obj("gable", [(-x, -y, base - 0.05), (-x, y, base - 0.05), (-x, 0, base + rise - 0.1), (x, -y, base - 0.05), (x, y, base - 0.05), (x, 0, base + rise - 0.1)], [(0, 1, 2), (4, 3, 5)], wall, 2.4), 0, 2, 0.04)
     if roof == 'thatch': thatch(w, d, base, rise, over)
     else:
@@ -109,23 +124,22 @@ def house(name, w, d, floors=1, roof='thatch', veranda=True, dark=False, ruin=Fa
         cube(w + 2 * over, 0.2, 0.14, (0, 0, base + rise - 0.02), "Roof_Tile", 1.0)
     nr = int(w / 0.9)
     for k in range(nr + 1):
-        for sgn in (-1, 1): hcyl(0.05, over + 0.35, (-x + k * w / nr, sgn * (y + over / 2 - 0.1), base - 0.3 - 0.12 * (over / 0.95)), "Wood", 'y', 6)   # balli ke sire
-    dx = -w * 0.14
+        for sgn in (-1, 1): hcyl(0.05, over + 0.35, (-x + k * w / nr, sgn * (y + over / 2 - 0.1), base - 0.3 - 0.12 * (over / 0.6)), "Wood", 'y', 6)   # balli ke sire
     organic(cube(1.5, 0.45, 0.2, (dx, -y - (2.9 if veranda else 0.95), -0.06), "Plinth", 1.2), 0.08, 1, 0.04)
-    cube(1.05, 0.2, 1.75, (dx, -y - 0.02, ph), "Wood", 1.0); cube(0.82, 0.1, 1.62, (dx, -y - 0.1, ph), "Door", 1.2)                           # chhota darwaza
-    cube(1.25, 0.24, 0.14, (dx, -y - 0.03, ph + 1.75), "Wood", 1.0)
+    for sx in (-1, 1): cube(0.1, t + 0.1, dh, (dx + sx * (dw / 2 + 0.06), -y + t / 2, ph), "Wood", 1.0)                 # chaukhat
+    cube(dw + 0.4, t + 0.12, 0.14, (dx, -y + t / 2, ph + dh - 0.02), "Wood", 1.0)
     for fl in range(floors):
         zz = ph + 1.05 + fl * 2.2
         for wx in ([w * 0.28] if fl == 0 else [-w * 0.25, w * 0.25]):
             cube(0.6, 0.2, 0.6, (wx, -y - 0.02, zz), "Wood", 1.0); cube(0.44, 0.1, 0.44, (wx, -y - 0.1, zz + 0.08), "Door", 0.9)
         organic(cube(0.4, 0.14, 0.35, (-w * 0.38, -y - 0.03, zz + 0.2), "Wall_MudDark", 0.8), 0.05, 1, 0.02)                                   # diye ka taak
     if veranda:
-        vz = ph + 1.85; x2, y0, y1 = x + 0.5, -y - 0.1, -y - 2.6
+        vz = base - 0.25; x2, y0, y1 = x + 0.5, -y - 0.1, -y - 2.6
         import random
         o = mesh_obj("ver", [(-x2, y0, vz + 0.5), (x2, y0, vz + 0.5), (x2, y1, vz - 0.3), (-x2, y1, vz - 0.3)], [(0, 3, 2, 1)], "Roof_Thatch" if roof == 'thatch' else "Roof_Tile", 2.2, 0.3 if roof == 'thatch' else 0.1)
         organic(o, 0, 2, 0.1 if roof == 'thatch' else 0.03, 0.03)
-        for px in (-x + 0.15, 0.75, x - 0.15): p = cyl(0.08, 1.85, (px + random.uniform(-0.05, 0.05), -y - 2.25, ph), "Wood", 8, 1.0, 0.065); p.rotation_euler.y = random.uniform(-0.04, 0.04)
-        hcyl(0.06, w + 0.8, (0, -y - 2.25, ph + 1.86), "Wood")
+        for px in (-x + 0.15, 0.75, x - 0.15): p = cyl(0.08, vz - ph, (px + random.uniform(-0.05, 0.05), -y - 2.25, ph), "Wood", 8, 1.0, 0.065); p.rotation_euler.y = random.uniform(-0.04, 0.04)
+        hcyl(0.06, w + 0.8, (0, -y - 2.25, vz + 0.01), "Wood")
         organic(cube(w * 0.5, 0.4, 0.45, (w * 0.22, -y - 2.35, ph), wall, 1.6), 0.12, 2, 0.06)                                                # baithne ki mitti ki pattiya
     finish(name)
 

@@ -59,6 +59,9 @@ private:
     void DrawBottom(const ASBWalkerCharacter* Me);
     void DrawVehicle(const ASBRideable* Vehicle);
     void DrawInteract(const ASBWalkerCharacter* Me);
+    void DrawCombat(const ASBWalkerCharacter* Me);
+    void DrawMatch(const ASBWalkerCharacter* Me);
+    void DrawSoundMarks(const FVector2D& Pos, float BoxSz, const FVector2D& MePx, float U0, float V0, float Span);
 
     UPROPERTY(Transient)
     TObjectPtr<UTexture2D> MapTex = nullptr;

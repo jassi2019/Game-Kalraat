@@ -50,6 +50,124 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "KAALRAAT|Stats")
     int32 Kills = 0;
 
+    // ----- Inventory (loot) -----
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "KAALRAAT|Inventory")
+    bool bHasMac10 = false;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "KAALRAAT|Inventory")
+    int32 Ammo = 0;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "KAALRAAT|Inventory")
+    int32 HelmetLv = 0;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "KAALRAAT|Inventory")
+    int32 VestLv = 0;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "KAALRAAT|Inventory")
+    int32 BagLv = 0;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "KAALRAAT|Inventory")
+    int32 Bandages = 0;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "KAALRAAT|Inventory")
+    int32 FirstAids = 0;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "KAALRAAT|Inventory")
+    int32 Drinks = 0;
+
+    /** Kitna utha sakte ho (bag ke level se badhta hai). */
+    int32 AmmoCap() const { return 60 + 60 * BagLv; }
+    int32 MedCap() const { return 5 + 5 * BagLv; }
+
+    /** Sabse paas pada loot (HUD "[F] PICK UP" ke liye bhi). */
+    class ASBLootPickup* FindNearestLoot() const;
+
+    /** Uthao; false = jagah nahi / behtar pehle se hai. */
+    UFUNCTION(BlueprintCallable, Category = "KAALRAAT|Inventory")
+    bool PickUp(class ASBLootPickup* Loot);
+
+    /** H: zaroorat ke hisaab se dawai (first-aid / bandage / energy drink). */
+    UFUNCTION(BlueprintCallable, Category = "KAALRAAT|Inventory")
+    void UseMed();
+
+    /** HUD par chhota sandesh ("Picked up Bandage x3"). */
+    void ShowMessage(const FString& Text);
+    FString LastMessage;
+    double MessageTime = -100.0;
+
+    UPROPERTY(EditAnywhere, Category = "KAALRAAT|Inventory")
+    float PickupRange = 230.0f;
+
+    // ----- Tairna (samundar) -----
+    UPROPERTY(EditAnywhere, Category = "KAALRAAT|Swim")
+    float SeaLevelZ = -400.0f;
+
+    UPROPERTY(EditAnywhere, Category = "KAALRAAT|Swim")
+    float SwimSpeed = 420.0f;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "KAALRAAT|Swim")
+    bool bSwimming = false;
+
+    // ----- Ladai (MAC-10) -----
+    /** Magazine mein goliyan (Ammo = bag mein bachi). */
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "KAALRAAT|Combat")
+    int32 Mag = 0;
+    static constexpr int32 MagSize = 30;
+
+    UPROPERTY(EditAnywhere, Category = "KAALRAAT|Combat")
+    float BodyDamage = 19.0f;
+
+    UPROPERTY(EditAnywhere, Category = "KAALRAAT|Combat")
+    float HeadMultiplier = 1.9f;
+
+    /** Do goliyon ke beech (s): ~660 goli/minute. */
+    UPROPERTY(EditAnywhere, Category = "KAALRAAT|Combat")
+    float FireInterval = 0.09f;
+
+    UPROPERTY(EditAnywhere, Category = "KAALRAAT|Combat")
+    float GunRange = 9000.0f;
+
+    UPROPERTY(EditAnywhere, Category = "KAALRAAT|Combat")
+    float ReloadTime = 2.3f;
+
+    /** Bandook haath (hand_r) mein kahan/kaise (test karke set). */
+    UPROPERTY(EditAnywhere, Category = "KAALRAAT|Combat")
+    FVector GunOffset = FVector(-2.0f, 4.0f, -1.0f);
+
+    UPROPERTY(EditAnywhere, Category = "KAALRAAT|Combat")
+    FRotator GunRotation = FRotator(0.0f, 90.0f, 0.0f);
+
+    /** Kill feed mein naam. */
+    UPROPERTY(EditAnywhere, Category = "KAALRAAT|Combat")
+    FString FighterName = TEXT("You");
+
+    bool IsDead() const { return bDead; }
+    bool IsAiming() const { return bAiming; }
+    bool IsReloading() const { return ReloadLeft > 0.0f; }
+    float ReloadProgress() const { return 1.0f - FMath::Clamp(ReloadLeft / FMath::Max(ReloadTime, 0.01f), 0.0f, 1.0f); }
+    bool CanFire() const;
+    /** Abhi ka faila-pan (degree): chalna/hawa mein/lagataar goli = zyada. */
+    float CurrentSpread() const;
+    FVector MuzzleLocation() const;
+
+    /** Ek goli Start se Dir ki taraf. true = kisi ko lagi. */
+    bool FireShot(const FVector& Start, const FVector& Dir);
+    void StartReload();
+    /** Goli lagi: helmet/vest ke baad health ghatao. */
+    void ReceiveHit(float Damage, bool bHead, ASBWalkerCharacter* From);
+    void Die(ASBWalkerCharacter* Killer);
+
+    // HUD ke liye
+    double HitMarkerTime = -100.0;
+    bool bLastHitKill = false;
+    bool bLastHitHead = false;
+    double DamagedTime = -100.0;
+    FVector DamageFrom = FVector::ZeroVector;
+    TWeakObjectPtr<ASBWalkerCharacter> LastAttacker;
+    double LastAttackedTime = -100.0;
+    /** Aakhri goli kab chalayi (minimap par goli ka nishaan). */
+    double LastShotTime = -100.0;
+
     UPROPERTY(EditAnywhere, Category = "KAALRAAT|Look")
     FSoftObjectPath BodyMesh = FSoftObjectPath(TEXT("/Game/Man/Mesh/Full/SK_Man_Full_03.SK_Man_Full_03"));
 
@@ -98,6 +216,30 @@ public:
 
 protected:
     virtual void BeginPlay() override;
+    /** Goli lagne par (bot isse hamlawar ko pehchanta hai). */
+    virtual void OnDamaged(ASBWalkerCharacter* From) {}
+    void DropLoot();
+    void UpdateGun(float DeltaSeconds);
+
+    bool bDead = false;
+    bool bAiming = false;
+    bool bWantFire = false;
+    float ReloadLeft = 0.0f;
+    double NextFireTime = 0.0;
+    float FlashLeft = 0.0f;
+    float Bloom = 0.0f;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UStaticMeshComponent> GunMesh = nullptr;
+
+    UPROPERTY(Transient)
+    TObjectPtr<class UPointLightComponent> MuzzleLight = nullptr;
+
+    UPROPERTY(Transient)
+    TObjectPtr<class USoundBase> ShotSound = nullptr;
+
+    UPROPERTY(Transient)
+    TObjectPtr<class USoundBase> ReloadSound = nullptr;
 
 private:
     void EnsureInput();
@@ -108,6 +250,13 @@ private:
     void Input_SprintStart(const FInputActionValue& Value);
     void Input_SprintStop(const FInputActionValue& Value);
     void Input_Interact(const FInputActionValue& Value);
+    void Input_Pickup(const FInputActionValue& Value);
+    void Input_Heal(const FInputActionValue& Value);
+    void Input_FireStart(const FInputActionValue& Value);
+    void Input_FireStop(const FInputActionValue& Value);
+    void Input_AimStart(const FInputActionValue& Value);
+    void Input_AimStop(const FInputActionValue& Value);
+    void Input_Reload(const FInputActionValue& Value);
     void PlayLoop(UAnimSequence* Anim);
 
     UPROPERTY(VisibleAnywhere)
@@ -133,6 +282,21 @@ private:
 
     UPROPERTY(Transient)
     TObjectPtr<UInputAction> IA_Interact = nullptr;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UInputAction> IA_Pickup = nullptr;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UInputAction> IA_Heal = nullptr;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UInputAction> IA_Fire = nullptr;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UInputAction> IA_Aim = nullptr;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UInputAction> IA_Reload = nullptr;
 
     UPROPERTY(Transient)
     TObjectPtr<UAnimSequence> AnimIdle = nullptr;
