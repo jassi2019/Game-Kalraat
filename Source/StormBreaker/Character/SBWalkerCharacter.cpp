@@ -273,10 +273,15 @@ void ASBWalkerCharacter::SetRiding(ASBRideable* Vehicle)
 
 void ASBWalkerCharacter::ApplySitPose()
 {
-    // Bandit pack mein baithne ki animation nahi hai: model ki ek nakal (poseable mesh) bana kar haddiyan mod do
+    if (EnsurePoseMesh()) { PoseSit(0.0f); }
+}
+
+bool ASBWalkerCharacter::EnsurePoseMesh()
+{
+    // Bandit pack mein baithne/tairne ki animation nahi hai: model ki ek nakal (poseable mesh) bana kar haddiyan mod do
     if (!GetMesh()->GetSkeletalMeshAsset())
     {
-        return;
+        return false;
     }
     if (!SitMesh)
     {
@@ -289,8 +294,59 @@ void ASBWalkerCharacter::ApplySitPose()
     SitMesh->SetVisibility(true);
     SitMesh->SetHiddenInGame(false);
     for (int32 i = 0; i < GetMesh()->GetNumMaterials(); ++i) { SitMesh->SetMaterial(i, GetMesh()->GetMaterial(i)); }
-    PoseSit(0.0f);
     GetMesh()->SetVisibility(false);
+    return true;
+}
+
+void ASBWalkerCharacter::UpdateSwimPose(float Dt)
+{
+    if (!bSwimPose)
+    {
+        PlayLoop(AnimIdle);
+        GetMesh()->SetPlayRate(1.0f);
+        if (!EnsurePoseMesh()) { return; }
+        bSwimPose = true;
+        SwimBlend = 0.0f;
+    }
+    const float Speed = GetVelocity().Size2D();
+    SwimBlend = FMath::FInterpTo(SwimBlend, FMath::Clamp(Speed / FMath::Max(SwimSpeed * 0.6f, 1.0f), 0.0f, 1.0f), Dt, 3.0f);
+    SwimPhase += Dt * (2.2f + 3.0f * SwimBlend);                 // haath ka chakkar (rad/s)
+
+    SitMesh->CopyPoseFromSkeletalComponent(GetMesh());
+    auto Bend = [this](const FName Bone, float Deg)
+    {
+        const FRotator Old = SitMesh->GetBoneRotationByName(Bone, EBoneSpaces::ComponentSpace);
+        const FQuat Delta(FVector::XAxisVector, FMath::DegreesToRadians(Deg));
+        SitMesh->SetBoneRotationByName(Bone, (Delta * Old.Quaternion()).Rotator(), EBoneSpaces::ComponentSpace);
+    };
+    for (int32 Side = 0; Side < 2; ++Side)
+    {
+        const TCHAR* S = Side == 0 ? TEXT("l") : TEXT("r");
+        const float Ph = SwimPhase + (Side == 0 ? 0.0f : PI);
+        // ruke hue: haath aage halke-halke (paani kaatna); chalte hue: poora gol chakkar (freestyle)
+        const float Tread = -55.0f + 25.0f * FMath::Sin(Ph);
+        const float Crawl = FMath::RadiansToDegrees(FMath::Fmod(Ph, 2.0f * PI));
+        Bend(FName(*FString::Printf(TEXT("upperarm_%s"), S)), SwimArmSign * FMath::Lerp(-Tread, Crawl, SwimBlend));
+        Bend(FName(*FString::Printf(TEXT("lowerarm_%s"), S)), SwimArmSign * (15.0f + 15.0f * FMath::Sin(Ph)));
+        const float Kick = FMath::Sin(SwimPhase * 2.6f + (Side == 0 ? 0.0f : PI));
+        Bend(FName(*FString::Printf(TEXT("thigh_%s"), S)), FMath::Lerp(10.0f * Kick, 16.0f * Kick, SwimBlend));
+        Bend(FName(*FString::Printf(TEXT("calf_%s"), S)), -(12.0f + 10.0f * Kick));
+    }
+    // poori body jhukao (kamar ke paas se), aur thoda upar taaki peeth paani ki satah par rahe
+    const FTransform Base = GetMesh()->GetRelativeTransform();
+    const float TiltDeg = FMath::Lerp(18.0f, SwimTiltDeg, SwimBlend);
+    const FQuat Tilt(FVector::YAxisVector, FMath::DegreesToRadians(TiltDeg));
+    const FVector Hip = Base.GetLocation() + FVector(0.0f, 0.0f, 95.0f);
+    const float Bob = 3.0f * FMath::Sin(GetWorld()->GetTimeSeconds() * 2.0f);
+    SitMesh->SetRelativeLocationAndRotation(Hip + Tilt.RotateVector(FVector(0.0f, 0.0f, -95.0f)) + FVector(0.0f, 0.0f, 44.0f * SwimBlend + Bob),
+        Tilt * Base.GetRotation());
+}
+
+void ASBWalkerCharacter::EndSwimPose()
+{
+    bSwimPose = false;
+    if (SitMesh) { SitMesh->SetVisibility(false); SitMesh->SetRelativeTransform(GetMesh()->GetRelativeTransform()); }
+    GetMesh()->SetVisibility(true);
 }
 
 void ASBWalkerCharacter::PoseSit(float PedalDeg)
@@ -354,7 +410,8 @@ void ASBWalkerCharacter::Tick(float DeltaSeconds)
         const FVector L = GetActorLocation();
         const float SwimZ = SeaLevelZ - 45.0f;                      // capsule ka beech: kandhe paani mein
         const float Half = GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
-        if (!bSwimming && L.Z < SwimZ - 10.0f && (Mv->MovementMode == MOVE_Falling || Mv->MovementMode == MOVE_Walking))
+        // gehra paani (pair 1.3 m se neeche) = tairo; 1.05 m se kam gehra mile tabhi wapas chalo (beech mein jhoolna band)
+        if (!bSwimming && (L.Z - Half) < SeaLevelZ - 130.0f && (Mv->MovementMode == MOVE_Falling || Mv->MovementMode == MOVE_Walking))
         {
             bSwimming = true;
             Mv->SetMovementMode(MOVE_Flying);
@@ -368,7 +425,7 @@ void ASBWalkerCharacter::Tick(float DeltaSeconds)
             FHitResult Hit;
             FCollisionQueryParams Q(SCENE_QUERY_STAT(SBSwimGround), false, this);
             if (GetWorld()->LineTraceSingleByChannel(Hit, L, L - FVector(0, 0, Half + 140.0f), ECC_Visibility, Q)
-                && Hit.ImpactPoint.Z > SwimZ - Half - 25.0f)
+                && Hit.ImpactPoint.Z > SeaLevelZ - 105.0f)
             {
                 bSwimming = false;                                   // pair zameen par: chalo
                 Mv->SetMovementMode(MOVE_Walking);
@@ -376,6 +433,8 @@ void ASBWalkerCharacter::Tick(float DeltaSeconds)
             }
         }
     }
+    if (bSwimming && !Riding) { UpdateSwimPose(DeltaSeconds); return; }
+    if (bSwimPose) { EndSwimPose(); }
     if (Riding)
     {
         // cycle: pedal ghoomte hi pair hilao (sirf jab kona badla ho)

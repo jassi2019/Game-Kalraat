@@ -9,6 +9,8 @@
 #include "UI/FrontEnd/SBProfileSave.h"
 
 #include "Animation/AnimSequence.h"
+#include "Components/PoseableMeshComponent.h"
+#include "Misc/CommandLine.h"
 #include "Animation/SkeletalMeshActor.h"
 #include "Brushes/SlateColorBrush.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
@@ -394,6 +396,7 @@ void ASBFrontEndPlayerController::PlayerTick(float DeltaTime)
     {
         CharSpin = FMath::FInterpTo(CharSpin, 0.0f, DeltaTime, 0.35f);
         Char->SetActorRotation(FRotator(0.0f, CharYawBase + CharSpin, 0.0f));
+        FixLobbyPose();
     }
 }
 
@@ -699,7 +702,42 @@ void ASBFrontEndPlayerController::UpdateLobbyCharacter()
         {
             C->PlayAnimation(Idle, true);
         }
+        // asli mesh chhupa kar uski nakal dikhao jismein kandhe theek kiye jaate hain
+        C->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+        if (!LobbyPose)
+        {
+            FParse::Value(FCommandLine::Get(), TEXT("ClavDown="), ClavDown);
+            FParse::Value(FCommandLine::Get(), TEXT("ArmIn="), ArmIn);
+            LobbyPose = NewObject<UPoseableMeshComponent>(*It, TEXT("LobbyPose"));
+            LobbyPose->SetupAttachment(C);
+            LobbyPose->RegisterComponent();
+        }
+        LobbyPose->SetSkinnedAssetAndUpdate(C->GetSkeletalMeshAsset());
+        for (int32 i = 0; i < C->GetNumMaterials(); ++i) { LobbyPose->SetMaterial(i, C->GetMaterial(i)); }
+        LobbyPose->SetVisibility(true);
+        C->SetVisibility(false, false);
+        FixLobbyPose();
     }
+}
+
+void ASBFrontEndPlayerController::FixLobbyPose()
+{
+    ASkeletalMeshActor* Char = LobbyChar.Get();
+    if (!LobbyPose || !Char) { return; }
+    USkeletalMeshComponent* C = Char->GetSkeletalMeshComponent();
+    LobbyPose->CopyPoseFromSkeletalComponent(C);
+    // component space mein: aage ki dhuri (Y) par ghuma kar kandha neeche; baayan-daayan ulta
+    auto Rot = [this](const TCHAR* Bone, const FVector& Axis, float Deg)
+    {
+        const FName B(Bone);
+        if (LobbyPose->GetBoneIndex(B) == INDEX_NONE) { return; }
+        const FRotator Old = LobbyPose->GetBoneRotationByName(B, EBoneSpaces::ComponentSpace);
+        LobbyPose->SetBoneRotationByName(B, (FQuat(Axis, FMath::DegreesToRadians(Deg)) * Old.Quaternion()).Rotator(), EBoneSpaces::ComponentSpace);
+    };
+    Rot(TEXT("clavicle_l"), FVector::YAxisVector, ClavDown);
+    Rot(TEXT("clavicle_r"), FVector::YAxisVector, -ClavDown);
+    Rot(TEXT("upperarm_l"), FVector::YAxisVector, ArmIn);
+    Rot(TEXT("upperarm_r"), FVector::YAxisVector, -ArmIn);
 }
 
 void ASBFrontEndPlayerController::ToggleMatching()
@@ -764,7 +802,7 @@ void ASBFrontEndPlayerController::ShowLobby()
             SNew(SBox).WidthOverride(250.0f).HeightOverride(88.0f).Visibility(EVisibility::HitTestInvisible)[ SNew(SImage).Image(Brush(TEXT("T_FE_Logo"))) ]
         ]
         // ---------- character ke pairon ke paas: naam ki plate
-        + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0.0f, 0.0f, 0.0f, 92.0f)
+        + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0.0f, 0.0f, 0.0f, 14.0f)
         [
             SNew(SBorder).Visibility(EVisibility::HitTestInvisible).BorderImage(Round(FLinearColor(0.0f, 0.0f, 0.0f, 0.55f), 14.0f, FLinearColor(1.0f, 0.76f, 0.16f, 0.6f), 1.0f)).Padding(FMargin(16.0f, 4.0f))
             [

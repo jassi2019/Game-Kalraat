@@ -206,6 +206,23 @@ public:
     /** Mudra dobara lagao (test ke liye). */
     UFUNCTION(BlueprintCallable, Category = "KAALRAAT|Sit")
     void ApplySitPose();
+    /** Poseable nakal (baithna/tairna) bana kar asli mesh chhupao. */
+    bool EnsurePoseMesh();
+    /** Tairne ka pose: body paani par, haath baari-baari ghoomte, pair hilte. */
+    void UpdateSwimPose(float Dt);
+    void EndSwimPose();
+    bool bSwimPose = false;
+    float SwimBlend = 0.0f;
+    float SwimPhase = 0.0f;
+
+public:
+    /** Tairte waqt body kitna jhuke (0 = khada, 1 = leta). Test/tuning ke liye. */
+    UPROPERTY(EditAnywhere, Category = "KAALRAAT|Swim")
+    float SwimTiltDeg = 70.0f;
+
+    UPROPERTY(EditAnywhere, Category = "KAALRAAT|Swim")
+    float SwimArmSign = -1.0f;
+protected:
 
     /** Baithe hue pose ki haddiyan; PedalDeg = cycle ke pedal ka kona. */
     void PoseSit(float PedalDeg);

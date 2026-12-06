@@ -101,6 +101,21 @@ private:
     FRotator CamRotBase = FRotator::ZeroRotator;
     float CharYawBase = 0.0f;
     float CharSpin = 0.0f;
+
+    /** Idle animation ke uthe hue kandhe theek karne ke liye character ki poseable nakal. */
+    UPROPERTY(Transient)
+    TObjectPtr<class UPoseableMeshComponent> LobbyPose = nullptr;
+    void FixLobbyPose();
+
+public:
+    /** Kandhe (clavicle) kitne degree neeche. -ClavDown= se test. */
+    UPROPERTY(EditAnywhere, Category = "KAALRAAT|Lobby")
+    float ClavDown = 16.0f;
+
+    /** Baazu (upperarm) body ki taraf kitna. -ArmIn= */
+    UPROPERTY(EditAnywhere, Category = "KAALRAAT|Lobby")
+    float ArmIn = 5.0f;
+private:
     FTimerHandle SplashTimer;
     FTimerHandle MatchTimer;
 };

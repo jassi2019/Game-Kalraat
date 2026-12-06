@@ -46,7 +46,7 @@ public:
 
     /** Kinare se kitni door chale (cm). */
     UPROPERTY(EditAnywhere, Category = "KAALRAAT|Ship")
-    float Offshore = 22000.0f;
+    float Offshore = 7000.0f;
 
     /** Island ke ird-gird kitne degree ka safar. */
     UPROPERTY(EditAnywhere, Category = "KAALRAAT|Ship")
