@@ -131,6 +131,30 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "KAALRAAT|Drive")
     float MinGroundNormalZ = 0.72f;
 
+    /** Cycle: savaar pedal maarta hai, petrol nahi lagta (HUD par FUEL nahi), engine ki awaaz nahi. */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "KAALRAAT|Ride")
+    bool bPedal = false;
+
+    /** Is gaadi par savaar ka pose (degree). 0 = character ka apna default (bike jaisa). */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "KAALRAAT|Ride")
+    float RiderThigh = 0.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "KAALRAAT|Ride")
+    float RiderCalf = 0.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "KAALRAAT|Ride")
+    float RiderUpperArm = 0.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "KAALRAAT|Ride")
+    float RiderLowerArm = 0.0f;
+
+    /** Pahiye ulte ghoomein to -1 (model ka saamna -Y ho tab). */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "KAALRAAT|Wheels")
+    float WheelSpinSign = 1.0f;
+
+    /** Pedal ka kona (degree), pahiyon ke saath badhta hai. */
+    float GetPedalAngle() const { return PedalAngle; }
+
     /** Samundar ki satah (Z, cm). Isse neeche/barabar zameen = paani: gaadi aage nahi jaayegi. */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "KAALRAAT|Ride")
     float SeaLevelZ = -400.0f;
@@ -169,6 +193,7 @@ private:
     TObjectPtr<UAudioComponent> EngineAudio = nullptr;
 
     float WheelAngle = 0.0f;
+    float PedalAngle = 0.0f;
 
     FVector2D DriveInput = FVector2D::ZeroVector;
     float Speed = 0.0f;

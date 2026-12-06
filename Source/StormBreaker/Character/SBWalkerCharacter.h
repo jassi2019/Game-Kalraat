@@ -89,6 +89,9 @@ public:
     UFUNCTION(BlueprintCallable, Category = "KAALRAAT|Sit")
     void ApplySitPose();
 
+    /** Baithe hue pose ki haddiyan; PedalDeg = cycle ke pedal ka kona. */
+    void PoseSit(float PedalDeg);
+
     /** Kitni door tak gaadi dhoondhe (cm). */
     UPROPERTY(EditAnywhere, Category = "KAALRAAT|Move")
     float InteractRange = 450.0f;
@@ -150,4 +153,5 @@ private:
     TObjectPtr<UPoseableMeshComponent> SitMesh = nullptr;
 
     bool bSprinting = false;
+    float LastPedal = -1000.0f;
 };

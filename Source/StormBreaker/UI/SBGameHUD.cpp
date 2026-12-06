@@ -252,10 +252,17 @@ void ASBGameHUD::DrawVehicle(const ASBRideable* Vehicle)
     const int32 Kmh = FMath::RoundToInt(FMath::Abs(Vehicle->GetSpeed()) * 0.036f);
     Label(FString::Printf(TEXT("%d"), Kmh), X + 12.0f * Ui, Y + 28.0f * Ui, 1.6f, White, false, true);
     Label(TEXT("km/h"), X + 120.0f * Ui, Y + 52.0f * Ui, 0.85f, Soft);
-    Label(TEXT("FUEL"), X + 12.0f * Ui, Y + 84.0f * Ui, 0.7f, Soft);
-    const float F = FMath::Clamp(Vehicle->Fuel / 100.0f, 0.0f, 1.0f);
-    Box(X + 60.0f * Ui, Y + 89.0f * Ui, Wd - 75.0f * Ui, 8.0f * Ui, Dark);
-    Box(X + 60.0f * Ui, Y + 89.0f * Ui, (Wd - 75.0f * Ui) * F, 8.0f * Ui, F < 0.2f ? Red : Yellow);
+    if (Vehicle->bPedal)
+    {
+        Label(TEXT("PEDAL: W  |  BRAKE: S"), X + 12.0f * Ui, Y + 84.0f * Ui, 0.7f, Soft);    // cycle: petrol nahi
+    }
+    else
+    {
+        Label(TEXT("FUEL"), X + 12.0f * Ui, Y + 84.0f * Ui, 0.7f, Soft);
+        const float F = FMath::Clamp(Vehicle->Fuel / 100.0f, 0.0f, 1.0f);
+        Box(X + 60.0f * Ui, Y + 89.0f * Ui, Wd - 75.0f * Ui, 8.0f * Ui, Dark);
+        Box(X + 60.0f * Ui, Y + 89.0f * Ui, (Wd - 75.0f * Ui) * F, 8.0f * Ui, F < 0.2f ? Red : Yellow);
+    }
     Label(TEXT("[E] EXIT VEHICLE"), Canvas->ClipX * 0.5f + 320.0f * Ui, H * 0.55f, 0.95f, White, false);
 }
 

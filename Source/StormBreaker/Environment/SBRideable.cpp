@@ -316,10 +316,12 @@ void ASBRideable::Tick(float DeltaSeconds)
     // --- pahiye ghumao (local X aksh) ---
     if (WheelComps.Num() > 0 && WheelRadius > 1.0f)
     {
-        WheelAngle = FMath::Fmod(WheelAngle + FMath::RadiansToDegrees(Speed * DeltaSeconds / WheelRadius), 360.0f);
+        const float Turn = FMath::RadiansToDegrees(Speed * DeltaSeconds / WheelRadius);
+        WheelAngle = FMath::Fmod(WheelAngle + Turn, 360.0f);
+        PedalAngle = FMath::Fmod(PedalAngle + Turn / 2.5f, 360.0f);     // cycle: pedal ka ek chakkar ~ pahiye ke 2.5
         for (UStaticMeshComponent* W : WheelComps)
         {
-            if (W) { W->SetRelativeRotation(FRotator(0.0f, 0.0f, -WheelAngle)); }
+            if (W) { W->SetRelativeRotation(FRotator(0.0f, 0.0f, -WheelAngle * WheelSpinSign)); }
         }
     }
 

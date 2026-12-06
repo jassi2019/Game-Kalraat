@@ -21,6 +21,20 @@ for nm in ["SM_Bike_Body"] + [w["mesh"] for w in WJ["wheels"]]:
     m = [x.get_asset() for x in ar.get_assets_by_path("/Game/Environment/Vehicles/" + nm, recursive=True) if str(x.asset_class_path.asset_name) == "StaticMesh"][0]
     for i in range(len(m.static_materials)): m.set_material(i, omat)
     unreal.EditorAssetLibrary.save_loaded_asset(m); BIKE[nm] = m
+# cycle: pahiye alag (Assets/Map/Island_5km/Scripts/split_cycle_wheels.py), asli Fab material
+CK = "C:/Unreal/Kaalraat/Saved/CycleKit"; CJ = json.load(open(CK + "/cycle.json"))
+tasks = []
+for nm in ["SM_Cycle_Body"] + [w["mesh"] for w in CJ["wheels"]]:
+    t = unreal.AssetImportTask(); t.set_editor_property("filename", f"{CK}/{nm}.fbx"); t.set_editor_property("destination_path", "/Game/Environment/Vehicles/" + nm)
+    t.set_editor_property("automated", True); t.set_editor_property("replace_existing", True); t.set_editor_property("save", True); tasks.append(t)
+at.import_asset_tasks(tasks)
+cmat = unreal.load_asset("/Game/Fab/Old_Bicycle/old_bicycle/StaticMeshes/old_bicycle").get_material(0)
+CYC = {}
+for nm in ["SM_Cycle_Body"] + [w["mesh"] for w in CJ["wheels"]]:
+    m = [x.get_asset() for x in ar.get_assets_by_path("/Game/Environment/Vehicles/" + nm, recursive=True) if str(x.asset_class_path.asset_name) == "StaticMesh"][0]
+    for i in range(len(m.static_materials)): m.set_material(i, cmat)
+    unreal.EditorAssetLibrary.save_loaded_asset(m); CYC[nm] = m
+CYCLE_LOW_Z = -39.6        # pahiye ka sabse neeche ka bindu (model units, cm)
 n = 0; sizes = {}
 for it in json.load(open(os.path.join(unreal.Paths.project_saved_dir(), "props.json"))):
     m = mesh(it["mesh"]) if not it["mesh"].startswith("/Game/OldWest/") else unreal.load_asset(it["mesh"])
@@ -31,10 +45,21 @@ for it in json.load(open(os.path.join(unreal.Paths.project_saved_dir(), "props.j
                      ("wheel_meshes", [BIKE[w["mesh"]] for w in WJ["wheels"]]), ("wheel_offsets", [unreal.Vector(*w["ue_offset"]) for w in WJ["wheels"]]), ("wheel_radius", 33.0),
                      ("engine_sound", unreal.load_asset("/Game/Environment/Audio/A_Bike_Engine")), ("idle_pitch", 0.8), ("max_pitch", 2.1), ("sound_when_idle", True)):
             a.set_editor_property(k, v)
+    elif it["kind"] == "bicycle":                                                                # cycle: pedal se chalti hai (petrol/awaaz nahi)
+        a = eas.spawn_actor_from_class(unreal.SBRideable, unreal.Vector(it["x"], it["y"], it["z"]), unreal.Rotator(roll=0, pitch=0, yaw=it["yaw"])); a.body.set_static_mesh(CYC["SM_Cycle_Body"])
+        for k, v in (("max_speed", 900.0), ("reverse_speed", 150.0), ("acceleration", 380.0), ("turn_rate", 90.0), ("forward_yaw_offset", -90.0), ("half_length", 48.0),
+                     ("show_rider", True), ("seat_offset", unreal.Vector(0, 28, 41)), ("seat_yaw", -90.0), ("display_name", "BICYCLE"), ("pedal", True),
+                     ("rider_thigh", 55.0), ("rider_calf", -60.0), ("rider_upper_arm", 55.0), ("rider_lower_arm", 15.0), ("wheel_spin_sign", -1.0),
+                     ("wheel_meshes", [CYC[w["mesh"]] for w in CJ["wheels"]]), ("wheel_offsets", [unreal.Vector(*w["ue_offset"]) for w in CJ["wheels"]]), ("wheel_radius", 31.5),
+                     ("engine_sound", None), ("sound_when_idle", False)):
+            a.set_editor_property(k, v)
     else:
         a = eas.spawn_actor_from_object(m, unreal.Vector(it["x"], it["y"], it["z"]), unreal.Rotator(roll=0, pitch=0, yaw=it["yaw"]))
     a.set_actor_label("KRP_" + it["label"]); a.set_folder_path("Props")
-    if it["kind"] == "bike":                                                                     # pawn ke bounds mein camera bhi aata hai -> sirf mesh se naapo
+    if it["kind"] == "bicycle":                                                                  # poori cycle 100 cm oonchi (pahiyon samet)
+        s = it["height_cm"] / 84.0; a.set_actor_scale3d(unreal.Vector(s, s, s))
+        a.set_actor_location(unreal.Vector(it["x"], it["y"], it["z"] - CYCLE_LOW_Z * s), False, False); e = unreal.Vector(20 * s, 67 * s, 42 * s)
+    elif it["kind"] == "bike":                                                                     # pawn ke bounds mein camera bhi aata hai -> sirf mesh se naapo
         lo, hi = a.body.get_local_bounds(); s = it["height_cm"] / max(hi.z - lo.z, 0.01); a.set_actor_scale3d(unreal.Vector(s, s, s))
         a.set_actor_location(unreal.Vector(it["x"], it["y"], it["z"] - lo.z * s), False, False); o, e = unreal.Vector((lo.x + hi.x) / 2 * s, 0, 0), unreal.Vector((hi.x - lo.x) / 2 * s, (hi.y - lo.y) / 2 * s, (hi.z - lo.z) / 2 * s)
     else:

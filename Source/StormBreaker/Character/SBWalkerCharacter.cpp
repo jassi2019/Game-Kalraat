@@ -238,6 +238,13 @@ void ASBWalkerCharacter::ApplySitPose()
     SitMesh->SetVisibility(true);
     SitMesh->SetHiddenInGame(false);
     for (int32 i = 0; i < GetMesh()->GetNumMaterials(); ++i) { SitMesh->SetMaterial(i, GetMesh()->GetMaterial(i)); }
+    PoseSit(0.0f);
+    GetMesh()->SetVisibility(false);
+}
+
+void ASBWalkerCharacter::PoseSit(float PedalDeg)
+{
+    if (!SitMesh) { return; }
     SitMesh->CopyPoseFromSkeletalComponent(GetMesh());
     auto Bend = [this](const FName Bone, float Deg)
     {
@@ -245,14 +252,24 @@ void ASBWalkerCharacter::ApplySitPose()
         const FQuat Delta(FVector::XAxisVector, FMath::DegreesToRadians(Deg));
         SitMesh->SetBoneRotationByName(Bone, (Delta * Old.Quaternion()).Rotator(), EBoneSpaces::ComponentSpace);
     };
-    for (const TCHAR* Side : { TEXT("l"), TEXT("r") })
+    // gaadi apna pose de sakti hai (cycle: seedha baithna, pair pedal par)
+    const bool bOwn = Riding && Riding->RiderThigh != 0.0f;
+    const float Thigh = bOwn ? Riding->RiderThigh : SitThigh;
+    const float Calf = bOwn ? Riding->RiderCalf : SitCalf;
+    const float UpperArm = bOwn ? Riding->RiderUpperArm : SitUpperArm;
+    const float LowerArm = bOwn ? Riding->RiderLowerArm : SitLowerArm;
+    const bool bPedal = Riding && Riding->bPedal;
+    for (int32 Side = 0; Side < 2; ++Side)
     {
-        Bend(FName(*FString::Printf(TEXT("thigh_%s"), Side)), SitThigh);
-        Bend(FName(*FString::Printf(TEXT("calf_%s"), Side)), SitCalf);
-        Bend(FName(*FString::Printf(TEXT("upperarm_%s"), Side)), SitUpperArm);
-        Bend(FName(*FString::Printf(TEXT("lowerarm_%s"), Side)), SitLowerArm);
+        const TCHAR* S = Side == 0 ? TEXT("l") : TEXT("r");
+        // pedal: dono pair aadhe chakkar ke fark par upar-neeche
+        const float P = bPedal ? FMath::Sin(FMath::DegreesToRadians(PedalDeg) + (Side == 0 ? 0.0f : PI)) : 0.0f;
+        Bend(FName(*FString::Printf(TEXT("thigh_%s"), S)), Thigh + 18.0f * P);
+        Bend(FName(*FString::Printf(TEXT("calf_%s"), S)), Calf - 22.0f * P);
+        Bend(FName(*FString::Printf(TEXT("upperarm_%s"), S)), UpperArm);
+        Bend(FName(*FString::Printf(TEXT("lowerarm_%s"), S)), LowerArm);
     }
-    GetMesh()->SetVisibility(false);
+    LastPedal = PedalDeg;
 }
 
 void ASBWalkerCharacter::PlayLoop(UAnimSequence* Anim)
@@ -269,6 +286,11 @@ void ASBWalkerCharacter::Tick(float DeltaSeconds)
     Super::Tick(DeltaSeconds);
     if (Riding)
     {
+        // cycle: pedal ghoomte hi pair hilao (sirf jab kona badla ho)
+        if (Riding->bPedal && SitMesh && FMath::Abs(Riding->GetPedalAngle() - LastPedal) > 2.0f)
+        {
+            PoseSit(Riding->GetPedalAngle());
+        }
         return;
     }
     const float Speed = GetVelocity().Size2D();
