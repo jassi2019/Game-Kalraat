@@ -1,6 +1,7 @@
 // Copyright StormBreaker Games. All Rights Reserved.
 
 #include "UI/SBGameHUD.h"
+#include "UI/SBTouchControls.h"
 
 #include "Character/SBWalkerCharacter.h"
 #include "Environment/SBRideable.h"
@@ -31,6 +32,7 @@ namespace
 
 void ASBGameHUD::BeginPlay()
 {
+    if (SBTouchControls::ShouldShow() && PlayerOwner) { SBTouchControls::Install(PlayerOwner); }
     Super::BeginPlay();
     StartTime = FPlatformTime::Seconds();
     if (USBProfileSave* Profile = USBProfileSave::Load())

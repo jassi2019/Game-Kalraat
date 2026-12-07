@@ -315,6 +315,7 @@ void ASBFrontEndPlayerController::Toast(const FString& Message)
 void ASBFrontEndPlayerController::BeginPlay()
 {
     Super::BeginPlay();
+    ActivateTouchInterface(nullptr);            // lobby mein joystick nahi, sirf buttons (touch = click)
     if (!IsLocalController())
     {
         return;

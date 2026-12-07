@@ -158,6 +158,7 @@ void ASBWalkerCharacter::EnsureInput()
     SBRuntimeInput::Map(Context, IA_Pickup, EKeys::F);
     SBRuntimeInput::Map(Context, IA_Pickup, EKeys::Gamepad_FaceButton_Top);
     SBRuntimeInput::Map(Context, IA_Heal, EKeys::H);
+    SBRuntimeInput::Map(Context, IA_Heal, EKeys::Gamepad_DPad_Up);
     SBRuntimeInput::Map(Context, IA_Fire, EKeys::LeftMouseButton);
     SBRuntimeInput::Map(Context, IA_Fire, EKeys::Gamepad_RightTrigger);
     SBRuntimeInput::Map(Context, IA_Aim, EKeys::RightMouseButton);
