@@ -59,7 +59,11 @@ void ASBFixMaterials::FixAllMaterials()
         if (!A || !A->GetStaticMeshComponent()) continue;
 
         UStaticMeshComponent* SMC = A->GetStaticMeshComponent();
+#if WITH_EDITOR
         FString Label = A->GetActorLabel();
+#else
+        FString Label = A->GetName();   // phone build mein actor label nahi hota
+#endif
         FString MeshName;
         if (SMC->GetStaticMesh())
         {

@@ -13,10 +13,7 @@ public class StormBreakerTarget : TargetRules
 
         ExtraModuleNames.AddRange(new string[] { "StormBreaker" });
 
-        // Android optimizations
-        if (Target.Platform == UnrealTargetPlatform.Android)
-        {
-            OptimizationLevel = OptimizationMode.Size;
-        }
+        // Note: Android par OptimizationLevel badalna mana hai (installed engine ke saath shared build
+        // environment); badalne par poora engine source se compile karna padta. Isliye default rakha.
     }
 }

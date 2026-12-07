@@ -83,27 +83,27 @@ void SBTouchControls::Install(APlayerController* PC)
     GTouchPC = PC;
     Remove();                                   // naya level = naya viewport: purana hatao, phir lagao
 
-    const FLinearColor Red(1.0f, 0.25f, 0.2f, 0.9f);
-    const FLinearColor Gold(1.0f, 0.76f, 0.16f, 0.9f);
-    const FLinearColor White(1, 1, 1, 0.75f);
-    const FLinearColor Green(0.4f, 1.0f, 0.5f, 0.85f);
+    const FLinearColor TcRed(1.0f, 0.25f, 0.2f, 0.9f);
+    const FLinearColor TcGold(1.0f, 0.76f, 0.16f, 0.9f);
+    const FLinearColor TcWhite(1, 1, 1, 0.75f);
+    const FLinearColor TcGreen(0.4f, 1.0f, 0.5f, 0.85f);
 
     // Right joystick (camera) neeche-daayen kone mein hai; buttons uske upar/baayen.
     TSharedRef<SConstraintCanvas> C = SNew(SConstraintCanvas);
     // daayen: bada FIRE, upar AIM, side mein JUMP / RELOAD
-    Place(C, 1.0f, 0.5f, -120.0f, -10.0f, TouchButton(TEXT("FIRE"), EKeys::Gamepad_RightTrigger, 130.0f, Red));
-    Place(C, 1.0f, 0.5f, -120.0f, -150.0f, TouchButton(TEXT("AIM"), EKeys::Gamepad_LeftTrigger, 90.0f, White));
-    Place(C, 1.0f, 0.5f, -250.0f, 40.0f, TouchButton(TEXT("JUMP"), EKeys::Gamepad_FaceButton_Bottom, 90.0f, White));
-    Place(C, 1.0f, 0.5f, -250.0f, -90.0f, TouchButton(TEXT("RELOAD"), EKeys::Gamepad_FaceButton_Right, 80.0f, White));
+    Place(C, 1.0f, 0.5f, -120.0f, -10.0f, TouchButton(TEXT("FIRE"), EKeys::Gamepad_RightTrigger, 130.0f, TcRed));
+    Place(C, 1.0f, 0.5f, -120.0f, -150.0f, TouchButton(TEXT("AIM"), EKeys::Gamepad_LeftTrigger, 90.0f, TcWhite));
+    Place(C, 1.0f, 0.5f, -250.0f, 40.0f, TouchButton(TEXT("JUMP"), EKeys::Gamepad_FaceButton_Bottom, 90.0f, TcWhite));
+    Place(C, 1.0f, 0.5f, -250.0f, -90.0f, TouchButton(TEXT("RELOAD"), EKeys::Gamepad_FaceButton_Right, 80.0f, TcWhite));
     // beech-daayen: PICK (F: uthao / ship se koodo) aur RIDE (E: gaadi par baitho / utro)
-    Place(C, 0.5f, 0.5f, 170.0f, 60.0f, TouchButton(TEXT("PICK"), EKeys::Gamepad_FaceButton_Top, 86.0f, Gold));
-    Place(C, 0.5f, 0.5f, 270.0f, 60.0f, TouchButton(TEXT("RIDE"), EKeys::Gamepad_FaceButton_Left, 86.0f, Gold));
+    Place(C, 0.5f, 0.5f, 170.0f, 60.0f, TouchButton(TEXT("PICK"), EKeys::Gamepad_FaceButton_Top, 86.0f, TcGold));
+    Place(C, 0.5f, 0.5f, 270.0f, 60.0f, TouchButton(TEXT("RIDE"), EKeys::Gamepad_FaceButton_Left, 86.0f, TcGold));
     // baayen: doosra FIRE (BGMI jaisa), RUN
-    Place(C, 0.0f, 0.5f, 120.0f, -120.0f, TouchButton(TEXT("FIRE"), EKeys::Gamepad_RightTrigger, 90.0f, Red));
-    Place(C, 0.0f, 0.5f, 230.0f, -40.0f, TouchButton(TEXT("RUN"), EKeys::Gamepad_LeftThumbstick, 76.0f, White));
+    Place(C, 0.0f, 0.5f, 120.0f, -120.0f, TouchButton(TEXT("FIRE"), EKeys::Gamepad_RightTrigger, 90.0f, TcRed));
+    Place(C, 0.0f, 0.5f, 230.0f, -40.0f, TouchButton(TEXT("RUN"), EKeys::Gamepad_LeftThumbstick, 76.0f, TcWhite));
     // neeche-beech: HEAL; upar-daayen (minimap ke baayen): MAP
-    Place(C, 0.5f, 1.0f, -260.0f, -140.0f, TouchButton(TEXT("HEAL"), EKeys::Gamepad_DPad_Up, 76.0f, Green));
-    Place(C, 1.0f, 0.0f, -300.0f, 110.0f, TouchButton(TEXT("MAP"), EKeys::Gamepad_Special_Left, 70.0f, White));
+    Place(C, 0.5f, 1.0f, -260.0f, -140.0f, TouchButton(TEXT("HEAL"), EKeys::Gamepad_DPad_Up, 76.0f, TcGreen));
+    Place(C, 1.0f, 0.0f, -300.0f, 110.0f, TouchButton(TEXT("MAP"), EKeys::Gamepad_Special_Left, 70.0f, TcWhite));
     GTouchRoot = C;
 
     GEngine->GameViewport->AddViewportWidgetContent(GTouchRoot.ToSharedRef(), 50);
