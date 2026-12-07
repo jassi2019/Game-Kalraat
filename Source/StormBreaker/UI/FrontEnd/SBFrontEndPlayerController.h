@@ -106,6 +106,8 @@ private:
     UPROPERTY(Transient)
     TObjectPtr<class UPoseableMeshComponent> LobbyPose = nullptr;
     void FixLobbyPose();
+    TSharedRef<class SWidget> GfxButton(int32 Level, const TCHAR* Label);
+    int32 GfxLevel = -1;
 
 public:
     /** Kandhe (clavicle) kitne degree neeche. -ClavDown= se test. */

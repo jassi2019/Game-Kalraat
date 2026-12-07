@@ -177,6 +177,12 @@ public:
 private:
     void SpawnBots();
     void SpawnWarmupBots();
+    /** Kinare par gaadiyan: shuru mein island ke charon taraf, aur khiladi paani se nikle to uske paas ek. */
+    void SpawnCoastVehicles();
+    bool SpawnVehicleAt(const FVector& Spot, float Yaw);
+    bool bCoastVehicles = false;
+    bool bPlayerWasSwimming = false;
+    bool bGaveShoreVehicle = false;
     void ClearWarmupBots();
     TArray<TWeakObjectPtr<ASBBotCharacter>> WarmupBots;
     bool bWarmupSpawned = false;

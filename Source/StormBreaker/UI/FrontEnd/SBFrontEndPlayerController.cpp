@@ -25,6 +25,7 @@
 #include "GameFramework/SpectatorPawn.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "GameFramework/GameUserSettings.h"
 #include "Styling/CoreStyle.h"
 #include "Styling/SlateBrush.h"
 #include "Styling/SlateTypes.h"
@@ -684,6 +685,33 @@ void ASBFrontEndPlayerController::ShowLogin()
 }
 
 // ---------------------------------------------------------------- LOBBY
+TSharedRef<SWidget> ASBFrontEndPlayerController::GfxButton(int32 Level, const TCHAR* Label)
+{
+    return FlatButton(Label, FOnClicked::CreateWeakLambda(this, [this, Level]()
+        {
+            if (UGameUserSettings* GS = UGameUserSettings::GetGameUserSettings())
+            {
+                GS->SetOverallScalabilityLevel(Level);
+                GS->SetResolutionScaleValueEx(Level == 0 ? 70.0f : 100.0f);   // LOW: 70% resolution par render (tez)
+                GS->ApplyNonResolutionSettings();                              // window/fullscreen mat chhedo
+                GS->SaveSettings();
+            }
+            GfxLevel = Level;
+            static const TCHAR* Names[] = { TEXT("LOW"), TEXT("MEDIUM"), TEXT("HIGH"), TEXT("ENHANCED") };
+            Toast(FString::Printf(TEXT("Graphics: %s"), Names[FMath::Clamp(Level, 0, 3)]));
+            return FReply::Handled();
+        }), 11, TAttribute<bool>::CreateWeakLambda(this, [this, Level]()
+        {
+            if (GfxLevel < 0)
+            {
+                const UGameUserSettings* GS = UGameUserSettings::GetGameUserSettings();
+                GfxLevel = GS ? FMath::Clamp(GS->GetOverallScalabilityLevel(), -1, 3) : -1;
+                if (GfxLevel < 0 && GS) { GfxLevel = GS->ScalabilityQuality.ShadowQuality; }
+            }
+            return GfxLevel == Level;
+        }));
+}
+
 void ASBFrontEndPlayerController::UpdateLobbyCharacter()
 {
     for (TActorIterator<ASkeletalMeshActor> It(GetWorld()); It; ++It)
@@ -999,10 +1027,20 @@ void ASBFrontEndPlayerController::ShowLobby()
             [
                 SNew(SBorder).BorderImage(Round(PanelSolid, 10.0f, FLinearColor(1, 1, 1, 0.15f), 1.0f)).Padding(28.0f)
                 [
-                    SNew(SBox).WidthOverride(380.0f)
+                    SNew(SBox).WidthOverride(480.0f)
                     [
                         SNew(SVerticalBox)
                         + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 0, 0, 20)[ Txt(TEXT("SETTINGS"), 22) ]
+                        // ---- graphics: kamzor PC = LOW, achha PC = ENHANCED
+                        + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)[ Txt(TEXT("GRAPHICS"), 13, TextDim) ]
+                        + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 18)
+                        [
+                            SNew(SHorizontalBox)
+                            + SHorizontalBox::Slot().FillWidth(1).Padding(0, 0, 4, 0)[ GfxButton(0, TEXT("LOW")) ]
+                            + SHorizontalBox::Slot().FillWidth(1).Padding(2, 0, 2, 0)[ GfxButton(1, TEXT("MEDIUM")) ]
+                            + SHorizontalBox::Slot().FillWidth(1).Padding(2, 0, 2, 0)[ GfxButton(2, TEXT("HIGH")) ]
+                            + SHorizontalBox::Slot().FillWidth(1).Padding(4, 0, 0, 0)[ GfxButton(3, TEXT("ENHANCED")) ]
+                        ]
                         + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 10)
                         [
                             FlatButton(TEXT("CHANGE NAME / CHARACTER"), FOnClicked::CreateWeakLambda(this, [this]() { ShowLogin(); return FReply::Handled(); }), 15, false)

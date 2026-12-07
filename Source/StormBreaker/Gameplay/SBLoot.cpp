@@ -154,13 +154,13 @@ void ASBLootDirector::BeginPlay()
             const float Yaw = R.FRandRange(0.0f, 360.0f);
 
             const float V = R.FRand();
-            if (V < 0.17f)      { Spawn(ESBItem::Mac10, 1, 1, At, Yaw); Spawn(ESBItem::Ammo, 1, 30, At + FVector(30, 25, 0), Yaw); }
-            else if (V < 0.34f) { Spawn(ESBItem::Ammo, 1, R.RandRange(1, 2) * 30, At, Yaw); }
-            else if (V < 0.43f) { Spawn(ESBItem::Helmet, PickLevel(), 1, At, Yaw); }
-            else if (V < 0.52f) { Spawn(ESBItem::Vest, PickLevel(), 1, At, Yaw); }
-            else if (V < 0.60f) { Spawn(ESBItem::Bag, PickLevel(), 1, At, Yaw); }
-            else if (V < 0.80f) { Spawn(ESBItem::Bandage, 1, R.RandRange(2, 5), At, Yaw); }
-            else if (V < 0.90f) { Spawn(ESBItem::FirstAid, 1, 1, At, Yaw); }
+            if (V < 0.30f)      { Spawn(ESBItem::Mac10, 1, 1, At, Yaw); Spawn(ESBItem::Ammo, 1, 30, At + FVector(30, 25, 0), Yaw); }
+            else if (V < 0.44f) { Spawn(ESBItem::Ammo, 1, R.RandRange(1, 2) * 30, At, Yaw); }
+            else if (V < 0.52f) { Spawn(ESBItem::Helmet, PickLevel(), 1, At, Yaw); }
+            else if (V < 0.60f) { Spawn(ESBItem::Vest, PickLevel(), 1, At, Yaw); }
+            else if (V < 0.67f) { Spawn(ESBItem::Bag, PickLevel(), 1, At, Yaw); }
+            else if (V < 0.84f) { Spawn(ESBItem::Bandage, 1, R.RandRange(2, 5), At, Yaw); }
+            else if (V < 0.93f) { Spawn(ESBItem::FirstAid, 1, 1, At, Yaw); }
             else                { Spawn(ESBItem::EnergyDrink, 1, R.RandRange(1, 2), At, Yaw); }
         }
     }

@@ -8,6 +8,7 @@
 #include "UI/FrontEnd/SBProfileSave.h"
 
 #include "AIController.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "NavigationInvokerComponent.h"
 #include "Navigation/PathFollowingComponent.h"
 #include "Camera/CameraComponent.h"
@@ -261,7 +262,15 @@ void ASBBotCharacter::Fight(float Dt, double Now)
     const float D = FVector::Dist(L, TL);
     UCharacterMovementComponent* Mv = GetCharacterMovement();
 
-    // bina bandook: bhaago aur loot dhoondho
+    // bina bandook: dushman bhi khaali haath ho to mukke se lado, warna bhaago aur loot dhoondho
+    if (!bHasMac10 && !T->bHasMac10 && bTargetVisible && D < 1800.0f && Health > 30.0f)
+    {
+        Mv->bOrientRotationToMovement = false;
+        Face(TL, Dt);
+        if (D > 150.0f) { Steer((TL - L).GetSafeNormal2D(), true, Now); }
+        else if (Now >= ReactUntil && FMath::FRand() < Dt * (2.0f + 2.0f * Skill)) { Punch(); }
+        return;
+    }
     if (!bHasMac10 || Mag + Ammo <= 0)
     {
         Mv->bOrientRotationToMovement = true;
@@ -592,6 +601,46 @@ void ASBMatchDirector::Tick(float DeltaSeconds)
         if (bWarmupSpawned && (!Ship || Ship->GetPhase() >= 1) && WarmupBots.Num()) { ClearWarmupBots(); }
     }
 
+    // gaadiyan: ship chalte hi kinare par; aur jab khiladi tair kar bahar aaye to uske paas ek pakki
+    {
+        ASBShipDrop* Ship = nullptr;
+        for (TActorIterator<ASBShipDrop> It(GetWorld()); It; ++It) { Ship = *It; break; }
+        if (!bCoastVehicles && (!Ship || Ship->GetPhase() >= 1)) { SpawnCoastVehicles(); }
+        if (ASBWalkerCharacter* Me = PlayerWalker(GetWorld()))
+        {
+            const float Feet = Me->GetActorLocation().Z - Me->GetSimpleCollisionHalfHeight();
+            if (bPlayerWasSwimming && !Me->bSwimming && Feet > -400.0f + 15.0f && !bGaveShoreVehicle && !Me->IsDead())
+            {
+                bGaveShoreVehicle = true;
+                bool bNear = false;
+                for (TActorIterator<ASBRideable> It(GetWorld()); It; ++It) { if (FVector::Dist2D(It->GetActorLocation(), Me->GetActorLocation()) < 4000.0f) { bNear = true; break; } }
+                const FVector In = (-Me->GetActorLocation()).GetSafeNormal2D();
+                const FVector Side(-In.Y, In.X, 0.0f);
+                for (int32 Try = 0; Try < 32 && !bNear; ++Try)
+                {
+                    // aage (zameen ki taraf) aur daayen-baayen, dheere-dheere door
+                    const float Ang = (Try % 8) * (PI / 4.0f) * 0.5f - PI / 4.0f;
+                    const FVector Dir = In.RotateAngleAxis(FMath::RadiansToDegrees(Ang), FVector::UpVector);
+                    const FVector P = Me->GetActorLocation() + Dir * (500.0f + 300.0f * (Try / 8));
+                    bNear = SpawnVehicleAt(P, In.Rotation().Yaw);
+                }
+                if (bNear) { Me->ShowMessage(TEXT("A vehicle is waiting near the shore - press E to ride")); }
+                // kinare par ek bandook + goli bhi (khaali haath na rahe)
+                {
+                    FHitResult G; FCollisionQueryParams GQ(SCENE_QUERY_STAT(SBShoreGun), false, Me);
+                    const FVector GP = Me->GetActorLocation() + In * 350.0f - Side * 250.0f;
+                    if (GetWorld()->LineTraceSingleByChannel(G, GP + FVector(0, 0, 1500.0f), GP - FVector(0, 0, 1500.0f), ECC_Visibility, GQ) && G.ImpactPoint.Z > -400.0f + 20.0f)
+                    {
+                        FActorSpawnParameters SP; SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+                        if (ASBLootPickup* Gun = GetWorld()->SpawnActor<ASBLootPickup>(G.ImpactPoint + FVector(0, 0, 5.0f), FRotator::ZeroRotator, SP)) { Gun->Setup(ESBItem::Mac10, 1, 1); }
+                        if (ASBLootPickup* Box = GetWorld()->SpawnActor<ASBLootPickup>(G.ImpactPoint + Side * 80.0f + FVector(0, 0, 5.0f), FRotator::ZeroRotator, SP)) { Box->Setup(ESBItem::Ammo, 1, 60); }
+                    }
+                }
+            }
+            if (Me->bSwimming) { bPlayerWasSwimming = true; }
+        }
+    }
+
     // bots: jab khiladi ship se kood jaaye, taaki sab saath island par pahunchein (ship na ho to 2 s baad)
     if (!bSpawned)
     {
@@ -691,6 +740,79 @@ void ASBMatchDirector::SpawnBots()
     UE_LOG(LogTemp, Warning, TEXT("MatchDirector: %d bots utaare (skill %.2f)"), Made, BotSkill);
 }
 
+bool ASBMatchDirector::SpawnVehicleAt(const FVector& Spot, float Yaw)
+{
+    UWorld* World = GetWorld();
+    // level mein rakhi gaadiyon ko saancha (template) bana kar nayi banao
+    TArray<ASBRideable*> Templates;
+    for (TActorIterator<ASBRideable> It(World); It; ++It) { if (!It->GetRider() && !It->bPedal) { Templates.Add(*It); } }
+    if (Templates.Num() == 0) { for (TActorIterator<ASBRideable> It(World); It; ++It) { if (!It->GetRider()) { Templates.Add(*It); } } }
+    if (Templates.Num() == 0) { return false; }
+    FHitResult Hit;
+    FCollisionQueryParams Q(SCENE_QUERY_STAT(SBVehSpot), false);
+    // neeche ki taraf saari cheezein dekho: ped/jhaadi (foliage) chhod kar asli zameen
+    TArray<FHitResult> Hits;
+    World->LineTraceMultiByObjectType(Hits, Spot + FVector(0, 0, 3000.0f), Spot - FVector(0, 0, 3000.0f), FCollisionObjectQueryParams(ECC_WorldStatic), Q);
+    bool bGround = false;
+    for (const FHitResult& H : Hits)
+    {
+        if (H.GetComponent() && H.GetComponent()->IsA<UInstancedStaticMeshComponent>()) { continue; }   // ped
+        Hit = H; bGround = true; break;
+    }
+    if (!bGround) { UE_LOG(LogTemp, Log, TEXT("Vehicle spot: zameen nahi")); return false; }
+    if (Hit.ImpactPoint.Z < -400.0f + 40.0f || Hit.ImpactNormal.Z < 0.7f) { UE_LOG(LogTemp, Log, TEXT("Vehicle spot: paani/dhalaan z=%.0f n=%.2f"), Hit.ImpactPoint.Z, Hit.ImpactNormal.Z); return false; }
+    // aas-paas ped ka tana to nahi (2.5 m)
+    TArray<FHitResult> Blocks;
+    World->SweepMultiByObjectType(Blocks, Hit.ImpactPoint + FVector(0, 0, 170.0f), Hit.ImpactPoint + FVector(0, 0, 171.0f), FQuat::Identity, FCollisionObjectQueryParams(FCollisionObjectQueryParams::AllObjects), FCollisionShape::MakeSphere(130.0f), Q);
+    for (const FHitResult& B : Blocks)
+    {
+        if (!B.GetActor() || B.GetActor()->GetClass()->GetName().Contains(TEXT("Landscape"))) { continue; }      // zameen khud rukawat nahi
+        UE_LOG(LogTemp, Log, TEXT("Vehicle spot: rukawat %s"), *GetNameSafe(B.GetActor()));
+        return false;
+    }
+    ASBRideable* T = Templates[FMath::RandRange(0, Templates.Num() - 1)];
+    FActorSpawnParameters SP;
+    SP.Template = T;
+    SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButDontSpawnIfColliding;
+    SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    ASBRideable* V = World->SpawnActor<ASBRideable>(T->GetClass(), FTransform(FRotator(0, Yaw, 0), Hit.ImpactPoint + FVector(0, 0, 60.0f)), SP);
+    if (V)
+    {
+        // template wali jagah copy ho jaati hai: seedha sahi jagah bhejo
+        V->SetActorLocationAndRotation(Hit.ImpactPoint + FVector(0, 0, 60.0f), FRotator(0, Yaw, 0), false, nullptr, ETeleportType::TeleportPhysics);
+    }
+    UE_LOG(LogTemp, Log, TEXT("Vehicle spot: gaadi %s at %s"), V ? TEXT("bani") : TEXT("nahi bani"), V ? *V->GetActorLocation().ToCompactString() : TEXT("-"));
+    return V != nullptr;
+}
+
+void ASBMatchDirector::SpawnCoastVehicles()
+{
+    bCoastVehicles = true;
+    int32 Made = 0;
+    const int32 Want = 10;
+    for (int32 i = 0; i < Want; ++i)
+    {
+        const float A = 2.0f * PI * (i + FMath::FRandRange(0.2f, 0.8f)) / Want;
+        const FVector D(FMath::Cos(A), FMath::Sin(A), 0.0f);
+        // bahar (samundar) se andar aate hue pehli zameen = kinara
+        for (float R = 260000.0f; R > 20000.0f; R -= 1500.0f)
+        {
+            FHitResult Hit;
+            FCollisionQueryParams Q(SCENE_QUERY_STAT(SBCoast), false);
+            const FVector P = D * R;
+            if (GetWorld()->LineTraceSingleByChannel(Hit, P + FVector(0, 0, 60000.0f), P - FVector(0, 0, 20000.0f), ECC_WorldStatic, Q) && Hit.ImpactPoint.Z > -400.0f + 40.0f)
+            {
+                for (int32 k = 0; k < 4; ++k)
+                {
+                    if (SpawnVehicleAt(D * (R - 1500.0f - 600.0f * k), FMath::RadiansToDegrees(A) + 90.0f)) { ++Made; break; }
+                }
+                break;
+            }
+        }
+    }
+    UE_LOG(LogTemp, Warning, TEXT("MatchDirector: kinare par %d gaadiyan"), Made);
+}
+
 void ASBMatchDirector::SpawnWarmupBots()
 {
     bWarmupSpawned = true;
@@ -728,7 +850,7 @@ void ASBMatchDirector::ReportKill(ASBWalkerCharacter* Killer, ASBWalkerCharacter
     FSBKillLine K;
     K.Time = GetWorld()->GetTimeSeconds();
     K.Text = (Killer && Killer != Victim)
-        ? FString::Printf(TEXT("%s   [MAC-10]   %s"), *Killer->FighterName, *Victim->FighterName)
+        ? FString::Printf(TEXT("%s   [%s]   %s"), *Killer->FighterName, Killer->bHasMac10 ? TEXT("MAC-10") : TEXT("FIST"), *Victim->FighterName)
         : FString::Printf(TEXT("%s died"), *Victim->FighterName);
     K.bPlayer = Victim->IsPlayerControlled() || (Killer && Killer->IsPlayerControlled());
     Feed.Add(K);

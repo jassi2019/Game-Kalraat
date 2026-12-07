@@ -102,6 +102,8 @@ void ASBWalkerCharacter::BeginPlay()
     AnimIdle = Cast<UAnimSequence>(IdleAnim.TryLoad());
     AnimWalk = Cast<UAnimSequence>(WalkAnim.TryLoad());
     AnimRun = Cast<UAnimSequence>(RunAnim.TryLoad());
+    AnimJumpStart = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Man/Demo/Animations/ThirdPerson_Jump.ThirdPerson_Jump"));
+    AnimFall = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Man/Demo/Animations/ThirdPersonJump_Loop.ThirdPersonJump_Loop"));
     PlayLoop(AnimIdle);
 
     // bandook (haath mein) + nali ki chamak + awaaz
@@ -434,6 +436,37 @@ void ASBWalkerCharacter::Tick(float DeltaSeconds)
         }
     }
     if (bSwimming && !Riding) { UpdateSwimPose(DeltaSeconds); return; }
+    // mukka: haath aage (poseable nakal par), baaki body normal animation
+    if (PunchLeft > 0.0f && !Riding)
+    {
+        PunchLeft -= DeltaSeconds;
+        if (!bPunchPose) { bPunchPose = EnsurePoseMesh(); }
+        if (bPunchPose)
+        {
+            SitMesh->SetRelativeTransform(GetMesh()->GetRelativeTransform());
+            SitMesh->CopyPoseFromSkeletalComponent(GetMesh());
+            const float K = FMath::Sin(FMath::Clamp(1.0f - PunchLeft / 0.28f, 0.0f, 1.0f) * PI);   // 0 -> 1 -> 0
+            auto Bend = [this](const TCHAR* Bone, float Deg)
+            {
+                const FName B(Bone);
+                const FRotator Old = SitMesh->GetBoneRotationByName(B, EBoneSpaces::ComponentSpace);
+                SitMesh->SetBoneRotationByName(B, (FQuat(FVector::XAxisVector, FMath::DegreesToRadians(Deg)) * Old.Quaternion()).Rotator(), EBoneSpaces::ComponentSpace);
+            };
+            const TCHAR* Hit = PunchSide ? TEXT("upperarm_r") : TEXT("upperarm_l");
+            const TCHAR* HitLow = PunchSide ? TEXT("lowerarm_r") : TEXT("lowerarm_l");
+            const TCHAR* Guard = PunchSide ? TEXT("upperarm_l") : TEXT("upperarm_r");
+            const TCHAR* GuardLow = PunchSide ? TEXT("lowerarm_l") : TEXT("lowerarm_r");
+            Bend(Hit, 85.0f * K + 30.0f);
+            Bend(HitLow, 40.0f * (1.0f - K));
+            Bend(Guard, 45.0f);
+            Bend(GuardLow, 75.0f);
+        }
+    }
+    else if (bPunchPose)
+    {
+        bPunchPose = false;
+        EndSwimPose();
+    }
     if (bSwimPose) { EndSwimPose(); }
     if (Riding)
     {
@@ -443,6 +476,31 @@ void ASBWalkerCharacter::Tick(float DeltaSeconds)
             PoseSit(Riding->GetPedalAngle());
         }
         return;
+    }
+    // hawa mein: koodne/girne ki animation (chhoti seedhi/patthar se 0.15 s se kam girna ho to nahi)
+    if (GetCharacterMovement()->IsFalling())
+    {
+        AirTime += DeltaSeconds;
+        const bool bJumped = GetVelocity().Z > 150.0f;
+        if (bJumped && AirTime < 0.1f && AnimJumpStart && CurrentAnim != AnimJumpStart)
+        {
+            CurrentAnim = AnimJumpStart;
+            GetMesh()->PlayAnimation(AnimJumpStart, false);
+            GetMesh()->SetPlayRate(1.0f);
+            JumpStartLeft = AnimJumpStart->GetPlayLength();
+        }
+        JumpStartLeft -= DeltaSeconds;
+        if (CurrentAnim == AnimJumpStart && JumpStartLeft > 0.0f) { return; }
+        if ((AirTime > 0.15f || CurrentAnim == AnimJumpStart) && AnimFall)
+        {
+            PlayLoop(AnimFall);
+            GetMesh()->SetPlayRate(1.0f);
+            return;
+        }
+    }
+    else
+    {
+        AirTime = 0.0f;
     }
     const float Speed = GetVelocity().Size2D();
     // animation ki apni raftaar (UE4 template): walk ~165, run ~375 cm/s -> pair na phisle, play-rate milao
@@ -550,9 +608,49 @@ void ASBWalkerCharacter::Input_Heal(const FInputActionValue& Value)
 }
 
 // ---------------------------------------------------------------- LADAI
+bool ASBWalkerCharacter::CanPunch() const
+{
+    return !bDead && !bHasMac10 && !Riding && !bSwimming && GetWorld()->GetTimeSeconds() >= NextPunchTime;
+}
+
+bool ASBWalkerCharacter::Punch()
+{
+    if (!CanPunch()) { return false; }
+    const double Now = GetWorld()->GetTimeSeconds();
+    NextPunchTime = Now + 0.55;
+    PunchLeft = 0.28f;
+    PunchSide = 1 - PunchSide;                                     // baari-baari dayan/baayan
+    // khiladi: jidhar camera dekh raha udhar mukka
+    FVector Fwd = GetActorForwardVector();
+    if (IsPlayerControlled() && Controller)
+    {
+        Fwd = FRotator(0.0f, Controller->GetControlRotation().Yaw, 0.0f).Vector();
+        SetActorRotation(Fwd.Rotation());
+    }
+    const FVector Start = GetActorLocation() + FVector(0, 0, 45.0f);
+    FCollisionQueryParams Q(SCENE_QUERY_STAT(SBPunch), false, this);
+    TArray<FHitResult> Hits;
+    GetWorld()->SweepMultiByObjectType(Hits, Start, Start + Fwd * PunchRange, FQuat::Identity, FCollisionObjectQueryParams(ECC_Pawn), FCollisionShape::MakeSphere(45.0f), Q);
+    for (const FHitResult& H : Hits)
+    {
+        ASBWalkerCharacter* Victim = Cast<ASBWalkerCharacter>(H.GetActor());
+        if (!Victim) { if (ASBRideable* V = Cast<ASBRideable>(H.GetActor())) { Victim = V->GetRider(); } }
+        if (!Victim || Victim == this || Victim->IsDead()) { continue; }
+        Victim->ReceiveHit(PunchDamage, false, this);
+        Victim->LaunchCharacter(Fwd * 250.0f + FVector(0, 0, 80.0f), false, false);
+        HitMarkerTime = FPlatformTime::Seconds();
+        bLastHitHead = false;
+        bLastHitKill = Victim->IsDead();
+        if (ReloadSound) { UGameplayStatics::PlaySoundAtLocation(this, ReloadSound, H.ImpactPoint, 0.8f, 0.6f); }
+        return true;
+    }
+    return false;
+}
+
 void ASBWalkerCharacter::Input_FireStart(const FInputActionValue& Value)
 {
     bWantFire = true;
+    if (!bHasMac10) { Punch(); return; }
     if (!bDead && bHasMac10 && Mag == 0 && !IsReloading())
     {
         if (Ammo > 0) { StartReload(); } else { ShowMessage(TEXT("No ammo - search the houses")); }

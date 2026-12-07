@@ -152,6 +152,22 @@ public:
 
     /** Ek goli Start se Dir ki taraf. true = kisi ko lagi. */
     bool FireShot(const FVector& Start, const FVector& Dir);
+
+    /** Bina bandook: mukka (paas wale ko). true = kisi ko laga. */
+    UFUNCTION(BlueprintCallable, Category = "KAALRAAT|Combat")
+    bool Punch();
+    bool CanPunch() const;
+
+    UPROPERTY(EditAnywhere, Category = "KAALRAAT|Combat")
+    float PunchDamage = 14.0f;
+
+    UPROPERTY(EditAnywhere, Category = "KAALRAAT|Combat")
+    float PunchRange = 170.0f;
+
+    double NextPunchTime = 0.0;
+    float PunchLeft = 0.0f;
+    bool bPunchPose = false;
+    int32 PunchSide = 0;
     void StartReload();
     /** Goli lagi: helmet/vest ke baad health ghatao. */
     void ReceiveHit(float Damage, bool bHead, ASBWalkerCharacter* From);
@@ -326,6 +342,16 @@ private:
 
     UPROPERTY(Transient)
     TObjectPtr<UAnimSequence> CurrentAnim = nullptr;
+
+    /** Koodna: shuru (ek baar) + hawa mein (loop). */
+    UPROPERTY(Transient)
+    TObjectPtr<UAnimSequence> AnimJumpStart = nullptr;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UAnimSequence> AnimFall = nullptr;
+
+    float AirTime = 0.0f;
+    float JumpStartLeft = 0.0f;
 
     UPROPERTY(Transient)
     TObjectPtr<ASBRideable> Riding = nullptr;
