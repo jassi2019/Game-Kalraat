@@ -237,7 +237,7 @@ public:
     float SwimTiltDeg = 70.0f;
 
     UPROPERTY(EditAnywhere, Category = "KAALRAAT|Swim")
-    float SwimArmSign = -1.0f;
+    float SwimArmSign = 1.0f;
 protected:
 
     /** Baithe hue pose ki haddiyan; PedalDeg = cycle ke pedal ka kona. */
