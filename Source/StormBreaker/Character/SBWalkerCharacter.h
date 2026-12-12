@@ -200,6 +200,13 @@ public:
     UPROPERTY(EditAnywhere, Category = "KAALRAAT|Look")
     FSoftObjectPath RunAnim = FSoftObjectPath(TEXT("/Game/Man/Demo/Animations/ThirdPersonRun.ThirdPersonRun"));
 
+    UPROPERTY(EditAnywhere, Category = "KAALRAAT|Look")
+    FSoftObjectPath LocomotionBlendSpace = FSoftObjectPath(TEXT("/Game/Man/Demo/Animations/BS_Locomotion.BS_Locomotion"));
+
+    /** BGMI jaisa: khiladi ka munh camera ki taraf, S = peeche ulte kadam (sirf khiladi, bots nahi). */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "KAALRAAT|Move")
+    bool bShooterFacing = true;
+
     UPROPERTY(EditAnywhere, Category = "KAALRAAT|Move")
     float WalkSpeed = 190.0f;
 
@@ -342,6 +349,19 @@ private:
 
     UPROPERTY(Transient)
     TObjectPtr<UAnimSequence> CurrentAnim = nullptr;
+
+    /** Idle -> walk -> run ek hi blend space mein: raftaar ke hisaab se dheere-dheere badalta hai (jhatka nahi). */
+    UPROPERTY(Transient)
+    TObjectPtr<class UBlendSpace> LocoBS = nullptr;
+    bool bLocoPlaying = false;
+    bool bBackpedal = false;
+    float MeshYawOffset = 0.0f;
+    void UpdateFacing(float DeltaSeconds);
+public:
+    /** Editor tool: blend space ke samples se uska andar ka grid dobara banao (Python se chalate hain). */
+    UFUNCTION(BlueprintCallable, Category = "KAALRAAT|Editor")
+    static bool RebuildBlendSpace(class UBlendSpace* BlendSpace);
+private:
 
     /** Koodna: shuru (ek baar) + hawa mein (loop). */
     UPROPERTY(Transient)

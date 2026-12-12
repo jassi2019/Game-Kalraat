@@ -15,6 +15,8 @@
 #include "Sound/SoundBase.h"
 
 #include "Animation/AnimSequence.h"
+#include "Animation/AnimSingleNodeInstance.h"
+#include "Animation/BlendSpace.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -37,7 +39,7 @@ ASBWalkerCharacter::ASBWalkerCharacter()
     bUseControllerRotationYaw = false;
     UCharacterMovementComponent* Move = GetCharacterMovement();
     Move->bOrientRotationToMovement = true;
-    Move->RotationRate = FRotator(0.0f, 720.0f, 0.0f);
+    Move->RotationRate = FRotator(0.0f, 540.0f, 0.0f);
     Move->MaxAcceleration = 1600.0f;
     Move->BrakingDecelerationWalking = 2000.0f;
     Move->GroundFriction = 8.0f;
@@ -104,6 +106,7 @@ void ASBWalkerCharacter::BeginPlay()
     AnimRun = Cast<UAnimSequence>(RunAnim.TryLoad());
     AnimJumpStart = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Man/Demo/Animations/ThirdPerson_Jump.ThirdPerson_Jump"));
     AnimFall = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Man/Demo/Animations/ThirdPersonJump_Loop.ThirdPersonJump_Loop"));
+    LocoBS = Cast<UBlendSpace>(LocomotionBlendSpace.TryLoad());
     PlayLoop(AnimIdle);
 
     // bandook (haath mein) + nali ki chamak + awaaz
@@ -387,6 +390,7 @@ void ASBWalkerCharacter::PlayLoop(UAnimSequence* Anim)
     if (Anim && Anim != CurrentAnim && GetMesh()->GetSkeletalMeshAsset())
     {
         CurrentAnim = Anim;
+        bLocoPlaying = false;
         GetMesh()->PlayAnimation(Anim, true);
     }
 }
@@ -399,6 +403,7 @@ void ASBWalkerCharacter::Tick(float DeltaSeconds)
         return;                                   // ragdoll: kuch nahi
     }
     UpdateGun(DeltaSeconds);
+    UpdateFacing(DeltaSeconds);
     // boost: dheere-dheere health bharta hai, khud ghat-ta hai
     if (Boost > 0.0f)
     {
@@ -486,13 +491,15 @@ void ASBWalkerCharacter::Tick(float DeltaSeconds)
         if (bJumped && AirTime < 0.1f && AnimJumpStart && CurrentAnim != AnimJumpStart)
         {
             CurrentAnim = AnimJumpStart;
+            bLocoPlaying = false;
             GetMesh()->PlayAnimation(AnimJumpStart, false);
             GetMesh()->SetPlayRate(1.0f);
             JumpStartLeft = AnimJumpStart->GetPlayLength();
         }
         JumpStartLeft -= DeltaSeconds;
         if (CurrentAnim == AnimJumpStart && JumpStartLeft > 0.0f) { return; }
-        if ((AirTime > 0.15f || CurrentAnim == AnimJumpStart) && AnimFall)
+        const bool bRealFall = AirTime > 0.3f && GetVelocity().Z < -250.0f;    // dhalaan par 1-2 frame hawa = girna nahi
+        if ((bRealFall || CurrentAnim == AnimJumpStart) && AnimFall)
         {
             PlayLoop(AnimFall);
             GetMesh()->SetPlayRate(1.0f);
@@ -504,7 +511,23 @@ void ASBWalkerCharacter::Tick(float DeltaSeconds)
         AirTime = 0.0f;
     }
     const float Speed = GetVelocity().Size2D();
-    // animation ki apni raftaar (UE4 template): walk ~165, run ~375 cm/s -> pair na phisle, play-rate milao
+    if (LocoBS)
+    {
+        // ek hi blend space: raftaar badalte hi idle/walk/run aapas mein mil jaate hain
+        if (!bLocoPlaying)
+        {
+            GetMesh()->PlayAnimation(LocoBS, true);
+            bLocoPlaying = true;
+            CurrentAnim = nullptr;
+        }
+        if (UAnimSingleNodeInstance* SI = GetMesh()->GetSingleNodeInstance())
+        {
+            SI->SetBlendSpacePosition(FVector(Speed, 0.0f, 0.0f));
+            SI->SetPlayRate(bBackpedal ? -1.0f : 1.0f);
+        }
+        return;
+    }
+    // (purana tarika, agar blend space na mile) animation ki apni raftaar: walk ~165, run ~375 cm/s
     if (Speed < 20.0f)
     {
         PlayLoop(AnimIdle);
@@ -520,6 +543,48 @@ void ASBWalkerCharacter::Tick(float DeltaSeconds)
         PlayLoop(AnimRun ? AnimRun.Get() : AnimWalk.Get());
         GetMesh()->SetPlayRate(FMath::Clamp(Speed / 375.0f, 0.7f, 1.6f));
     }
+}
+
+bool ASBWalkerCharacter::RebuildBlendSpace(UBlendSpace* BlendSpace)
+{
+#if WITH_EDITOR
+    if (!BlendSpace) { return false; }
+    BlendSpace->Modify();
+    BlendSpace->ValidateSampleData();
+    BlendSpace->ResampleData();
+    BlendSpace->MarkPackageDirty();
+    return true;
+#else
+    return false;
+#endif
+}
+
+void ASBWalkerCharacter::UpdateFacing(float DeltaSeconds)
+{
+    UCharacterMovementComponent* Mv = GetCharacterMovement();
+    const bool bShooter = bShooterFacing && IsPlayerControlled() && !Riding && !bSwimming;
+    const float Speed = GetVelocity().Size2D();
+    float Target = 0.0f;
+    bBackpedal = false;
+    if (bShooter)
+    {
+        // body camera ki taraf mudti hai (dheere, 540 deg/s); pair chalne ki disha mein
+        Mv->bOrientRotationToMovement = false;
+        Mv->bUseControllerDesiredRotation = Speed > 10.0f;
+        if (Speed > 10.0f)
+        {
+            const FVector V = GetVelocity().GetSafeNormal2D();
+            const float A = FMath::RadiansToDegrees(FMath::Atan2(FVector::DotProduct(V, GetActorRightVector()), FVector::DotProduct(V, GetActorForwardVector())));
+            bBackpedal = FMath::Abs(A) > 100.0f;                  // S: peeche ki taraf ulte kadam
+            Target = bBackpedal ? A - 180.0f * FMath::Sign(A) : A;
+        }
+    }
+    else
+    {
+        Mv->bUseControllerDesiredRotation = false;
+    }
+    MeshYawOffset = FMath::FInterpTo(MeshYawOffset, Target, DeltaSeconds, 9.0f);
+    GetMesh()->SetRelativeRotation(FRotator(0.0f, -90.0f + MeshYawOffset, 0.0f));
 }
 
 // ---------------------------------------------------------------- LOOT / INVENTORY
@@ -847,7 +912,7 @@ void ASBWalkerCharacter::UpdateGun(float DeltaSeconds)
     if (!bHasMac10 || Riding) { bAiming = false; }
     const bool bCombat = bHasMac10 && !Riding && !bSwimming && (bAiming || bWantFire);
     bUseControllerRotationYaw = bCombat;                       // goli chalate waqt munh nishane ki taraf
-    GetCharacterMovement()->bOrientRotationToMovement = !bCombat;
+    GetCharacterMovement()->bOrientRotationToMovement = !bCombat && !(bShooterFacing && IsPlayerControlled() && !Riding && !bSwimming);
     if (FollowCamera) { FollowCamera->SetFieldOfView(FMath::FInterpTo(FollowCamera->FieldOfView, bAiming ? 55.0f : 90.0f, DeltaSeconds, 12.0f)); }
     if (CameraBoom) { CameraBoom->TargetArmLength = FMath::FInterpTo(CameraBoom->TargetArmLength, bAiming ? 190.0f : 360.0f, DeltaSeconds, 12.0f); }
     if (bWantFire && CanFire())
